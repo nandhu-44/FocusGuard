@@ -51,8 +51,7 @@ class GuardService : AccessibilityService() {
             if (w != null) {
                 val (min, dow) = nowMinute(now)
                 if (!Windows.isOpen(min, dow, w)) {
-                    bounce(); store.incBlocks(now); fgPkg = null
-                    toast(opensMessage(p, now)); return
+                    redirect(opensMessage(p, now)); store.incBlocks(now); fgPkg = null; return
                 }
                 val left = Windows.minutesUntilClose(min, dow, w)
                 if (left != null && left <= 5 && !store.warnedToday("w:$p")) {
@@ -63,8 +62,7 @@ class GuardService : AccessibilityService() {
             if (lim != null) {
                 val rem = Limits.remainingMs(usedMs(p, now), lim)
                 if (rem <= 0) {
-                    bounce(); store.incBlocks(now); fgPkg = null
-                    toast("Daily limit reached for ${labelOf(p)}"); return
+                    redirect("Daily limit reached for ${labelOf(p)}. It is back tomorrow."); store.incBlocks(now); fgPkg = null; return
                 }
                 if (Limits.warnDue(rem, store.warnedToday(p))) {
                     store.markWarned(p); toast("${rem / 60_000 + 1} min left today in ${labelOf(p)}")
@@ -201,15 +199,12 @@ class GuardService : AccessibilityService() {
         when (Policy.decide(pkg, store.guardState(now, over, closed), essentials())) {
             Verdict.ALLOW -> {}
             Verdict.GO_HOME -> {
-                bounce()
+                redirect()                                   // Focus Home during a session, otherwise the launcher
                 store.incBlocks(now)
-                if (store.sessionActive(now)) {
-                    val left = ((store.sessionEnd - now) / 60_000).toInt() + 1
-                    toast("Focus session: $left min left")
-                } else toast("Blocked by FocusGuard")
+                if (!store.sessionActive(now)) toast("Blocked by FocusGuard")
             }
-            Verdict.LIMIT_REACHED -> { bounce(); store.incBlocks(now); fgPkg = null; toast("Daily limit reached for ${labelOf(pkg)}") }
-            Verdict.WINDOW_CLOSED -> { bounce(); store.incBlocks(now); fgPkg = null; toast(opensMessage(pkg, now)) }
+            Verdict.LIMIT_REACHED -> { redirect("Daily limit reached for ${labelOf(pkg)}. It is back tomorrow."); store.incBlocks(now); fgPkg = null }
+            Verdict.WINDOW_CLOSED -> { redirect(opensMessage(pkg, now)); store.incBlocks(now); fgPkg = null }
             Verdict.CHECKIN -> { toast("Do your daily check-in first"); launchCheckin() }
         }
     }
@@ -246,6 +241,18 @@ class GuardService : AccessibilityService() {
     }
 
     private fun bounce() { performGlobalAction(GLOBAL_ACTION_HOME) }
+
+    /**
+     * Shows the Focus Home page instead of the blocked app: during a session (timer plus the allowed apps,
+     * Phone and Camera) or with a short [notice]. Otherwise just goes to the launcher.
+     */
+    private fun redirect(notice: String? = null) {
+        if (notice == null && !store.sessionActive()) { bounce(); return }
+        val i = Intent(this, FocusHomeActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        notice?.let { i.putExtra(FocusHomeActivity.EXTRA_NOTICE, it) }
+        startActivity(i)
+    }
 
     private fun toast(msg: String) {
         val now = System.currentTimeMillis()

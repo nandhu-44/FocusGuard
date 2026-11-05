@@ -40,7 +40,7 @@ object CheckinAlarm {
 
     /** Opens the Today tab on the Tasks (plan) or Check-in segment. */
     fun openIntent(ctx: Context, kind: String = CHECKIN) = Intent(ctx, MainActivity::class.java)
-        .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_TODAY)
+        .putExtra(MainActivity.EXTRA_TAB, MainActivity.TAB_TASKS)
         .putExtra(MainActivity.EXTRA_SEG, if (kind == PLAN) 0 else 1)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
 

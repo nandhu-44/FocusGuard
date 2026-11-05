@@ -182,7 +182,7 @@ private fun CompareRow(label: String, value: String, trend: Trend?) {
                 trend.pct < 0 -> "  ↓ ${-trend.pct}%"
                 else -> "  ↑ ${trend.pct}%"
             },
-            color = if (trend?.good == false) Color(Palette.WARN) else MaterialTheme.colorScheme.primary,
+            color = if (trend?.good == false) LocalAppTheme.current.warn.let { Color(it) } else MaterialTheme.colorScheme.primary,
             modifier = Modifier.widthIn(min = 64.dp), textAlign = TextAlign.End,
         )
     }
@@ -207,7 +207,7 @@ private fun dayLabels(win: List<DayStat>, range: Int): List<String> =
 private fun BarChart(values: List<Float>, goal: Float?, overIsBad: Boolean, labels: List<String>, height: Dp = 120.dp) {
     val primary = MaterialTheme.colorScheme.primary
     val good = MaterialTheme.colorScheme.secondary
-    val warn = Color(Palette.WARN)
+    val warn = LocalAppTheme.current.warn.let { Color(it) }
     val maxV = maxOf(values.maxOrNull() ?: 0f, goal ?: 0f, 1f) * 1.1f
     Canvas(Modifier.fillMaxWidth().height(height)) {
         val n = values.size.coerceAtLeast(1)
@@ -239,7 +239,7 @@ private fun Heatmap(levels: List<Int>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         levels.chunked(7).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                row.forEach { Box(Modifier.weight(1f).aspectRatio(1.6f).background(Color(Palette.heat(it)), RoundedCornerShape(4.dp))) }
+                row.forEach { Box(Modifier.weight(1f).aspectRatio(1.6f).background(Color(Themes.heat(LocalAppTheme.current, it)), RoundedCornerShape(4.dp))) }
                 repeat(7 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
