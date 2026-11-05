@@ -77,8 +77,8 @@ fun DashboardScreen(store: Store, rev: Int) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(range == 7, { range = 7 }, label = { Text("7 days") })
-                FilterChip(range == 30, { range = 30 }, label = { Text("30 days") })
+                AppChip(range == 7, { range = 7 }, "7 days")
+                AppChip(range == 30, { range = 30 }, "30 days")
             }
         }
         item {

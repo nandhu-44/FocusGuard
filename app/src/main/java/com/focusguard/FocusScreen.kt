@@ -86,8 +86,8 @@ private fun NewSession(ui: UiState, goalSeed: String) {
             usage.take(3).forEach { Muted("${labelOf(ctx, it.first)}   ${minutesText((it.second / 60000).toInt())}") }
         }
         SectionCard("Start a session", "While it runs, only the apps you pick work. Phone, Camera and your home screen are always allowed.") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 25, 45, 60, 90).forEach { m -> FilterChip(minutes == m, { minutes = m }, label = { Text("${m}m") }) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(15, 25, 45, 60, 90).forEach { m -> AppChip(minutes == m, { minutes = m }, "${m}m", Modifier.weight(1f)) }
             }
             OutlinedTextField(goal, { goal = it }, label = { Text("What will you work on?") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(verticalAlignment = Alignment.CenterVertically) {

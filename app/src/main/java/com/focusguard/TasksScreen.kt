@@ -64,8 +64,8 @@ private fun TaskList(ui: UiState, onFocus: (String) -> Unit) {
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(view == 0, { view = 0 }, label = { Text("Today ($done/$total)") })
-                FilterChip(view == 1, { view = 1 }, label = { Text("Daily routine (${ui.templates.size})") })
+                AppChip(view == 0, { view = 0 }, "Today ($done/$total)")
+                AppChip(view == 1, { view = 1 }, "Daily routine (${ui.templates.size})")
             }
         }
         if (view == 0) {

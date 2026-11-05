@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,18 +58,9 @@ class FocusHomeActivity : ComponentActivity() {
                 val active = ui.sessionActive()
                 // Nothing to show once the session is over and there is no notice.
                 LaunchedEffect(active, notice) { if (!active && notice == null) finish() }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp)) {
-                        notice?.let { n ->
-                            SectionCard("Not right now") {
-                                Text(n, style = MaterialTheme.typography.titleMedium)
-                                if (!active) Button(onClick = { notice = null; goHome(); finish() }, Modifier.fillMaxWidth()) { Text("OK") }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        if (active) SessionPanel(ui)
-                    }
-                }
+                FocusHomeContent(ui, notice,
+                    onOk = { notice = null; goHome(); finish() },
+                    onEnded = { if (notice == null) finish() })
             }
         }
     }
@@ -78,15 +70,30 @@ class FocusHomeActivity : ComponentActivity() {
         setIntent(intent)
         notice = intent.getStringExtra(EXTRA_NOTICE)
     }
+}
 
-    @Composable
-    private fun SessionPanel(ui: UiState) {
-        val store = ui.store
-        val allowed = remember(store.sessionAllowed) {
-            store.sessionAllowed.filter { pkg -> packageManager.getLaunchIntentForPackage(pkg) != null }
-                .map { AppRow(it, labelOf(this, it)) }.sortedBy { it.label.lowercase() }
-        }
-        Column(Modifier.fillMaxSize()) {
+/** The Focus Home layout: an optional notice card, then (during a session) the timer and allowed apps. */
+@Composable
+internal fun FocusHomeContent(ui: UiState, notice: String?, onOk: () -> Unit, onEnded: () -> Unit) {
+    val ctx = LocalContext.current
+    val store = ui.store
+    val active = ui.sessionActive()
+    fun launch(i: Intent?) { i?.let { runCatching { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(20.dp)) {
+            notice?.let { n ->
+                SectionCard("Not right now") {
+                    Text(n, style = MaterialTheme.typography.titleMedium)
+                    if (!active) Button(onClick = onOk, Modifier.fillMaxWidth()) { Text("OK") }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+            if (!active) return@Column
+            val allowed = remember(store.sessionAllowed) {
+                store.sessionAllowed.filter { pkg -> ctx.packageManager.getLaunchIntentForPackage(pkg) != null }
+                    .map { AppRow(it, labelOf(ctx, it)) }.sortedBy { it.label.lowercase() }
+            }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Deep focus", style = MaterialTheme.typography.titleMedium)
                 Text(clock(store.sessionEnd - ui.now), fontSize = 56.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -96,10 +103,10 @@ class FocusHomeActivity : ComponentActivity() {
             Muted("Allowed right now")
             LazyVerticalGrid(GridCells.Fixed(3), Modifier.weight(1f).padding(top = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { Tile("Phone", Icons.Default.Call) { launch(Intent(Intent.ACTION_DIAL)) } }
-                item { Tile("Camera", Icons.Default.PhotoCamera) { launch(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) } }
+                item { RoundTile("Phone", Icons.Default.Call) { launch(Intent(Intent.ACTION_DIAL)) } }
+                item { RoundTile("Camera", Icons.Default.PhotoCamera) { launch(Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)) } }
                 items(allowed, key = { it.pkg }) { a ->
-                    Column(Modifier.clickable { launch(packageManager.getLaunchIntentForPackage(a.pkg)) }.padding(4.dp),
+                    Column(Modifier.clickable { launch(ctx.packageManager.getLaunchIntentForPackage(a.pkg)) }.padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         AppIcon(a.pkg, 52.dp)
                         Text(a.label, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium)
@@ -107,19 +114,17 @@ class FocusHomeActivity : ComponentActivity() {
                 }
             }
             if (allowed.isEmpty()) Muted("No other apps were allowed for this session.")
-            EndEarlyButton(ui, Modifier.fillMaxWidth()) { if (notice == null) finish() }
+            EndEarlyButton(ui, Modifier.fillMaxWidth(), onEnded)
         }
     }
+}
 
-    @Composable
-    private fun Tile(label: String, icon: ImageVector, onClick: () -> Unit) {
-        Column(Modifier.clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                Icon(icon, label, tint = MaterialTheme.colorScheme.onPrimary)
-            }
-            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
+@Composable
+private fun RoundTile(label: String, icon: ImageVector, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            Icon(icon, label, tint = MaterialTheme.colorScheme.onPrimary)
         }
+        Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
     }
-
-    private fun launch(i: Intent?) { i?.let { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
 }

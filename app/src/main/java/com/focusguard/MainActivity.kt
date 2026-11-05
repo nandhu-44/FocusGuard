@@ -62,8 +62,13 @@ private val TABS = listOf("Home", "Tasks", "Focus", "Apps", "More")
 @Composable
 private fun App(ui: UiState, tab: MutableIntState, seg: MutableIntState) {
     LaunchedEffect(Unit) { while (true) { delay(1000); ui.tick() } }
+    AppContent(ui, tab, seg)
+}
+
+/** The whole UI without the one-second clock, so it can also be rendered in screenshot tests. */
+@Composable
+internal fun AppContent(ui: UiState, tab: MutableIntState, seg: MutableIntState, moreOpen: MutableState<String?> = remember { mutableStateOf(null) }, appsSeg: Int = 0) {
     var goalSeed by remember { mutableStateOf("") }
-    val moreOpen = remember { mutableStateOf<String?>(null) }
 
     FocusTheme(ui.theme) {
         ApplyWindow(ui.theme)
@@ -88,7 +93,7 @@ private fun App(ui: UiState, tab: MutableIntState, seg: MutableIntState) {
                         goProgress = { moreOpen.value = "PROGRESS"; tab.intValue = MainActivity.TAB_MORE })
                     MainActivity.TAB_TASKS -> TasksTab(ui, seg) { title -> goalSeed = title; tab.intValue = MainActivity.TAB_FOCUS }
                     MainActivity.TAB_FOCUS -> FocusTab(ui, goalSeed)
-                    MainActivity.TAB_APPS -> AppsTab(ui)
+                    MainActivity.TAB_APPS -> AppsTab(ui, appsSeg)
                     else -> MoreTab(ui, moreOpen)
                 }
             }

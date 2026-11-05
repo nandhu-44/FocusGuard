@@ -137,7 +137,7 @@ private fun CalendarPane(ui: UiState, goTasks: () -> Unit) {
     }
 }
 
-private const val TITLE_W = 2.3f
+private const val TITLE_W = 3.3f
 
 @Composable
 private fun CellMark(cell: Cell) {

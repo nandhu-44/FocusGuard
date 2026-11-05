@@ -57,10 +57,21 @@ internal fun EmptyState(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier.fillMaxWidth().padding(vertical = 12.dp), textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+/** A chip whose selected state is unmistakable: filled with the accent colour. */
+@Composable
+internal fun AppChip(selected: Boolean, onClick: () -> Unit, label: String, modifier: Modifier = Modifier) = FilterChip(
+    selected, onClick, modifier = modifier,
+    label = { Text(label, maxLines = 1, softWrap = false) },
+    colors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primary,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+    ),
+)
+
 @Composable
 internal fun Segments(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEachIndexed { i, o -> FilterChip(selected == i, { onSelect(i) }, label = { Text(o) }) }
+        options.forEachIndexed { i, o -> AppChip(selected == i, { onSelect(i) }, o) }
     }
 }
 

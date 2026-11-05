@@ -21,8 +21,8 @@ private const val DAY_MS = 24 * 3_600_000L
 
 /** Apps tab: block apps, cap their daily time, or allow them only at certain hours. */
 @Composable
-internal fun AppsTab(ui: UiState) {
-    var seg by remember { mutableIntStateOf(0) }
+internal fun AppsTab(ui: UiState, initialSeg: Int = 0) {
+    var seg by remember { mutableIntStateOf(initialSeg) }
     Column(Modifier.fillMaxSize()) {
         Segments(listOf("Blocked", "Daily limits", "Time windows"), seg) { seg = it }
         Box(Modifier.weight(1f)) {
@@ -216,8 +216,8 @@ private fun WindowsSection(ui: UiState) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     listOf("M", "T", "W", "T", "F", "S", "S").forEachIndexed { i, d ->
-                        FilterChip(w.days and (1 shl i) != 0, { change(e.key, w.copy(days = Windows.toggleDay(w.days, i))) },
-                            label = { Text(d) }, modifier = Modifier.weight(1f))
+                        AppChip(w.days and (1 shl i) != 0, { change(e.key, w.copy(days = Windows.toggleDay(w.days, i))) },
+                            d, Modifier.weight(1f))
                     }
                 }
                 Muted(Windows.daysLabel(w.days))
