@@ -85,3 +85,18 @@ class TasksCountTest {
         assertEquals(2, Tasks.doneBetween(t, 1, 3)); assertEquals(3, Tasks.doneBetween(t, 1, 9)); assertEquals(0, Tasks.doneBetween(t, 4, 8))
     }
 }
+
+class AddDailyTest {
+    @Test fun dailyAddCreatesRoutineAndTodaysCopy() {
+        val (tasks, tpls) = Tasks.addDaily(emptyList(), emptyList(), "  Meditate ", 20)
+        assertEquals(1, tpls.size); assertEquals(20L, tpls[0].since); assertEquals("Meditate", tpls[0].title)
+        assertEquals(1, tasks.size); assertEquals(tpls[0].id, tasks[0].templateId); assertEquals(20L, tasks[0].day)
+    }
+    @Test fun dailyAddIgnoresBlankAndKeepsExistingTasks() {
+        val base = Tasks.add(emptyList(), "keep", 20)
+        val (tasks, tpls) = Tasks.addDaily(base, emptyList(), "  ", 20)
+        assertEquals(base, tasks); assertEquals(0, tpls.size)
+        val (t2, _) = Tasks.addDaily(base, emptyList(), "Gym", 20)
+        assertEquals(listOf("keep", "Gym"), t2.map { it.title })
+    }
+}

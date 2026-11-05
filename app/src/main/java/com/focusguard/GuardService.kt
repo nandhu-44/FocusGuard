@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -46,6 +47,18 @@ class GuardService : AccessibilityService() {
             val p = fgPkg ?: return
             val now = System.currentTimeMillis()
             flush(now)
+            val w = store.windows[p]
+            if (w != null) {
+                val (min, dow) = nowMinute(now)
+                if (!Windows.isOpen(min, dow, w)) {
+                    bounce(); store.incBlocks(now); fgPkg = null
+                    toast(opensMessage(p, now)); return
+                }
+                val left = Windows.minutesUntilClose(min, dow, w)
+                if (left != null && left <= 5 && !store.warnedToday("w:$p")) {
+                    store.markWarned("w:$p"); toast("${labelOf(p)} closes in $left min")
+                }
+            }
             val lim = store.limits[p]
             if (lim != null) {
                 val rem = Limits.remainingMs(usedMs(p, now), lim)
@@ -75,6 +88,25 @@ class GuardService : AccessibilityService() {
     private fun limitReached(pkg: String, now: Long): Boolean {
         val lim = store.limits[pkg] ?: return false
         return Limits.remainingMs(usedMs(pkg, now), lim) <= 0
+    }
+
+    private fun nowMinute(now: Long): Pair<Int, Int> {
+        val t = java.time.Instant.ofEpochMilli(now).atZone(java.time.ZoneId.systemDefault())
+        return t.hour * 60 + t.minute to t.dayOfWeek.value
+    }
+
+    /** True when [pkg] has an allowed time window and we are outside it. */
+    private fun windowClosed(pkg: String, now: Long): Boolean {
+        val w = store.windows[pkg] ?: return false
+        val (min, dow) = nowMinute(now)
+        return !Windows.isOpen(min, dow, w)
+    }
+
+    private fun opensMessage(pkg: String, now: Long): String {
+        val w = store.windows[pkg] ?: return "Not allowed right now"
+        val (min, dow) = nowMinute(now)
+        val until = Windows.minutesUntilOpen(min, dow, w) ?: return "${labelOf(pkg)} has no open days"
+        return "${labelOf(pkg)} opens at ${Windows.fmt(w.startMin)}" + if (until >= 1440) " (${Windows.daysLabel(w.days)})" else ""
     }
 
     private fun labelOf(pkg: String): String = runCatching {
@@ -165,7 +197,8 @@ class GuardService : AccessibilityService() {
 
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val over = if (pkg in store.limits && limitReached(pkg, now)) setOf(pkg) else emptySet()
-        when (Policy.decide(pkg, store.guardState(now, over), essentials())) {
+        val closed = if (pkg in store.windows && windowClosed(pkg, now)) setOf(pkg) else emptySet()
+        when (Policy.decide(pkg, store.guardState(now, over, closed), essentials())) {
             Verdict.ALLOW -> {}
             Verdict.GO_HOME -> {
                 bounce()
@@ -176,6 +209,7 @@ class GuardService : AccessibilityService() {
                 } else toast("Blocked by FocusGuard")
             }
             Verdict.LIMIT_REACHED -> { bounce(); store.incBlocks(now); fgPkg = null; toast("Daily limit reached for ${labelOf(pkg)}") }
+            Verdict.WINDOW_CLOSED -> { bounce(); store.incBlocks(now); fgPkg = null; toast(opensMessage(pkg, now)) }
             Verdict.CHECKIN -> { toast("Do your daily check-in first"); launchCheckin() }
         }
     }
@@ -183,18 +217,14 @@ class GuardService : AccessibilityService() {
     // ------------------------------------------------------------------ helpers
 
     private fun essentials(): Set<String> {
-        val s = HashSet<String>()
-        s += packageName
-        s += setOf("android", "com.android.systemui", "com.android.phone", "com.android.incallui",
-            "com.android.server.telecom", "com.google.android.dialer", "com.android.dialer",
-            "com.samsung.android.dialer", "com.android.emergency")
-        packageManager.queryIntentActivities(
-            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0
-        ).forEach { s += it.activityInfo.packageName }
-        getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.let { s += it }
-        getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.forEach { s += it.packageName }
-        if (store.pendingUninstall.isNotEmpty()) s += ScreenRules.INSTALLERS
-        return s
+        val homes = packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).map { it.activityInfo.packageName }
+        val camera = packageManager.resolveActivity(
+            Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA), PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo?.packageName
+        val imes = getSystemService(InputMethodManager::class.java)?.enabledInputMethodList?.map { it.packageName }.orEmpty()
+        return Essentials.build(packageName, homes, getSystemService(TelecomManager::class.java)?.defaultDialerPackage,
+            camera, imes, store.pendingUninstall.isNotEmpty())
     }
 
     private fun collect(n: AccessibilityNodeInfo?, texts: MutableList<String>, nodes: MutableList<AccessibilityNodeInfo>, depth: Int) {

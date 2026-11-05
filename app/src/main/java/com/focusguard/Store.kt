@@ -246,15 +246,43 @@ class Store(ctx: Context) {
     var templates: List<Template>
         get() {
             val a = JSONArray(p.getString("templates", "[]")!!)
+            val today = Schedule.epochDay(System.currentTimeMillis(), ZoneId.systemDefault())
             return (0 until a.length()).map {
-                val o = a.getJSONObject(it); Template(o.getLong("id"), o.getString("title"), o.getBoolean("on"))
+                val o = a.getJSONObject(it)
+                // routine items saved before 1.3 have no start day: count them from today
+                Template(o.getLong("id"), o.getString("title"), o.getBoolean("on"), o.optLong("since", today))
             }
         }
         set(v) {
             val a = JSONArray()
-            v.forEach { a.put(JSONObject().put("id", it.id).put("title", it.title).put("on", it.enabled)) }
+            v.forEach { a.put(JSONObject().put("id", it.id).put("title", it.title).put("on", it.enabled).put("since", it.since)) }
             p.edit().putString("templates", a.toString()).apply()
         }
+
+    /** Writes the start day into routine items saved by older versions, so it stops moving forward each day. */
+    fun migrate() { val t = templates; if (t.isNotEmpty()) templates = t }
+
+    // ---- per-app allowed time windows
+    var windows: Map<String, Window>
+        get() {
+            val o = JSONObject(p.getString("windows", "{}")!!)
+            return o.keys().asSequence().associateWith { k ->
+                val w = o.getJSONObject(k); Window(w.getInt("s"), w.getInt("e"), w.getInt("d"))
+            }
+        }
+        set(v) {
+            val o = JSONObject()
+            v.forEach { (k, w) -> o.put(k, JSONObject().put("s", w.startMin).put("e", w.endMin).put("d", w.days)) }
+            p.edit().putString("windows", o.toString()).apply()
+        }
+
+    // ---- appearance / first run
+    var themeId: String
+        get() = p.getString("theme", "terminal") ?: "terminal"
+        set(v) { p.edit().putString("theme", v).apply() }
+    var welcomeSeen: Boolean
+        get() = p.getBoolean("welcomeSeen", false)
+        set(v) { p.edit().putBoolean("welcomeSeen", v).apply() }
 
     /** Applies the daily rollover (routine copies, carry-over). Writes only when something changed. */
     fun syncTasks(today: Long) {
@@ -273,8 +301,13 @@ class Store(ctx: Context) {
         get() = p.getInt("planMin", 0)
         set(v) { p.edit().putInt("planMin", v).apply() }
 
-    fun guardState(now: Long = System.currentTimeMillis(), overLimit: Set<String> = emptySet()) = GuardState(
+    fun guardState(
+        now: Long = System.currentTimeMillis(),
+        overLimit: Set<String> = emptySet(),
+        closedWindow: Set<String> = emptySet(),
+    ) = GuardState(
         overLimit = overLimit,
+        closedWindow = closedWindow,
         blocked = blocked.keys,
         sessionActive = sessionActive(now),
         sessionAllowed = sessionAllowed,

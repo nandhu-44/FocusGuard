@@ -1,6 +1,6 @@
 package com.focusguard
 
-enum class Verdict { ALLOW, GO_HOME, LIMIT_REACHED, CHECKIN }
+enum class Verdict { ALLOW, GO_HOME, LIMIT_REACHED, WINDOW_CLOSED, CHECKIN }
 
 /** Snapshot of everything the foreground-app decision depends on. */
 data class GuardState(
@@ -11,6 +11,8 @@ data class GuardState(
     val checkinGate: Boolean,
     /** Apps that have used up today's time limit. */
     val overLimit: Set<String> = emptySet(),
+    /** Apps that are outside their allowed time window right now. */
+    val closedWindow: Set<String> = emptySet(),
 )
 
 object Policy {
@@ -23,6 +25,7 @@ object Policy {
         pkg in essentials -> Verdict.ALLOW
         pkg in s.blocked -> Verdict.GO_HOME
         pkg in s.overLimit -> Verdict.LIMIT_REACHED
+        pkg in s.closedWindow -> Verdict.WINDOW_CLOSED
         s.sessionActive && pkg !in s.sessionAllowed -> Verdict.GO_HOME
         s.checkinGate -> Verdict.CHECKIN
         else -> Verdict.ALLOW

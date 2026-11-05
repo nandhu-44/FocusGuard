@@ -11,7 +11,7 @@ data class Task(
 ) { val done get() = doneAt != null }
 
 /** A recurring daily-routine item; a fresh copy appears in the list every day. */
-data class Template(val id: Long, val title: String, val enabled: Boolean = true)
+data class Template(val id: Long, val title: String, val enabled: Boolean = true, val since: Long = 0)
 
 object Tasks {
     const val KEEP_DAYS = 60
@@ -78,9 +78,15 @@ object Tasks {
         tasks.filter { it.day == day }
             .sortedWith(compareBy<Task>({ it.done }, { !it.priority }, { it.id }))
 
-    fun addTemplate(templates: List<Template>, title: String): List<Template> {
+    fun addTemplate(templates: List<Template>, title: String, since: Long = 0): List<Template> {
         val t = title.trim()
         if (t.isEmpty()) return templates
-        return templates + Template((templates.maxOfOrNull { it.id } ?: 0L) + 1, t.take(120))
+        return templates + Template((templates.maxOfOrNull { it.id } ?: 0L) + 1, t.take(120), since = since)
+    }
+
+    /** Adds a repeating daily item and today's copy of it in one step. */
+    fun addDaily(tasks: List<Task>, templates: List<Template>, title: String, today: Long): Pair<List<Task>, List<Template>> {
+        val tpl = addTemplate(templates, title, today)
+        return rollover(tpl, tasks, today) to tpl
     }
 }

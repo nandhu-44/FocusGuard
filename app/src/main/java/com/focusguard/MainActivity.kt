@@ -106,7 +106,6 @@ private fun App(tab: MutableIntState, seg: MutableIntState) {
 
 // ---------------------------------------------------------------- helpers
 
-internal data class AppRow(val pkg: String, val label: String)
 
 internal fun launchableApps(ctx: Context): List<AppRow> {
     val pm = ctx.packageManager
