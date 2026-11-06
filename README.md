@@ -3,9 +3,9 @@
 A strict self-control app for Android. It helps you spend less time on your phone and more on what matters.
 It is meant to be installed on your **own** phone, with your agreement.
 
-| Home | Tasks | Focus | Time windows | Focus Home | Themes |
-|---|---|---|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Tasks](docs/screenshots/tasks.png) | ![Focus](docs/screenshots/focus.png) | ![Time windows](docs/screenshots/time-windows.png) | ![Focus Home](docs/screenshots/focus-home.png) | ![Themes](docs/screenshots/themes.png) |
+| Home | Tasks | Focus | Time windows | Websites | Focus Home | Themes |
+|---|---|---|---|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![Tasks](docs/screenshots/tasks.png) | ![Focus](docs/screenshots/focus.png) | ![Time windows](docs/screenshots/time-windows.png) | ![Websites](docs/screenshots/websites.png) | ![Focus Home](docs/screenshots/focus-home.png) | ![Themes](docs/screenshots/themes.png) |
 
 *Screenshots are rendered from the real screens on the JVM (see "Screenshots" below), with sample data.*
 
@@ -14,7 +14,7 @@ It is meant to be installed on your **own** phone, with your agreement.
 - **Tasks**: a to-do list with up to 3 starred priorities a day and a **Repeat every day** switch for habits. Unfinished tasks carry over. A morning plan reminder and an evening check-in.
 - **Focus**: set a timer and choose the apps you need. Everything else is closed. **Phone, Camera and your home screen are never blocked.**
   The **Focus Home** screen shows only your allowed apps, Phone and Camera while the session runs. Strict mode can't be ended without the partner PIN.
-- **Apps**: **Blocked** apps are closed on launch and uninstalled when installed. **Daily limits** cap minutes per app. **Time windows** let an app run only at set hours (for example 18:00 to 19:00) and close it afterwards.
+- **Apps**: **Apps** are closed on launch and uninstalled when installed. **Limits** cap minutes per app. **Windows** let an app run only at set hours (for example 18:00 to 19:00) and close it afterwards. **Websites** blocks sites in browsers: pick a popular group (social media, video, feeds and memes) or type any site. Subdomains are covered.
 - **More**: progress charts, nine themes (dark and light), a how-to guide, and Protection and setup.
 - **Protection**: the partner PIN (a friend types it so you never know it), device-admin self-protection, and an in-app **Remove FocusGuard** button.
 
@@ -35,6 +35,7 @@ To undo it, use **Remove FocusGuard** in the app.
 - Protection of the Settings pages only starts once device admin is active, so setting FocusGuard up is never blocked.
 
 ## Honest limits
+- Website blocking reads the browser's address bar (Chrome, Firefox, Edge, Brave, Samsung Internet, Opera, DuckDuckGo and others). A site opened inside another app's built-in page view, or in a browser whose address bar can't be read, is not covered. Use app blocking for those apps.
 - Without Device Owner, safe mode, adb or a factory reset can still get around FocusGuard.
 - Changing the phone's clock can reset a daily limit, unless Device Owner mode is on.
 - Preinstalled system apps (e.g. YouTube on many phones) can't be uninstalled. They are blocked on launch instead.

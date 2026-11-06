@@ -33,6 +33,30 @@ class GuardService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastScan = 0L
     private var lastToast = 0L
+    private var lastSiteScan = 0L
+
+    /** Known browsers plus anything installed that opens web links. */
+    private val browserPkgs: Set<String> by lazy {
+        Browsers.PACKAGES + runCatching {
+            packageManager.queryIntentActivities(
+                Intent(Intent.ACTION_VIEW, Uri.parse("http://example.com")).addCategory(Intent.CATEGORY_BROWSABLE),
+                PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.toSet()
+        }.getOrDefault(emptySet())
+    }
+
+    /** The web address shown in the browser's address bar, if it can be found. */
+    private fun addressBarText(root: AccessibilityNodeInfo, pkg: String): String? {
+        for (id in Browsers.urlBarIds(pkg)) {
+            val t = root.findAccessibilityNodeInfosByViewId(id).firstNotNullOfOrNull { it.text?.toString() }
+            if (!t.isNullOrBlank()) return t
+        }
+        // Unknown layout: any text field that holds a web address.
+        val texts = ArrayList<String>(); val nodes = ArrayList<AccessibilityNodeInfo>()
+        collect(root, texts, nodes, 0)
+        return nodes.firstOrNull {
+            (it.className?.toString() ?: "").contains("EditText") && Sites.extractHost(it.text?.toString().orEmpty()) != null
+        }?.text?.toString()
+    }
 
     // ---- per-app time tracking
     private var fgPkg: String? = null
@@ -178,6 +202,18 @@ class GuardService : AccessibilityService() {
         }
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) track(pkg, now)
         store.finalizeSession(now)   // logs a session that has just run out; no-op otherwise
+
+        if (pkg in browserPkgs && now - lastSiteScan > 300) {
+            val sites = store.sites
+            if (sites.isNotEmpty()) {
+                lastSiteScan = now
+                val root = rootInActiveWindow
+                if (root != null && root.packageName?.toString() == pkg) {
+                    val hit = addressBarText(root, pkg)?.let { Sites.check(it, sites) }
+                    if (hit != null) { redirect("$hit is blocked by FocusGuard."); store.incBlocks(now); return }
+                }
+            }
+        }
 
         if (pkg in ScreenRules.WATCHED && now - lastScan > 350) {
             lastScan = now

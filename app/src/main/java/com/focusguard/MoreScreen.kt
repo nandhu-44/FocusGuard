@@ -65,7 +65,7 @@ internal fun MoreTab(ui: UiState, open: MutableState<String?>) {
                 }
             }
             Spacer(Modifier.weight(1f))
-            Muted("FocusGuard 1.3.0", Modifier.align(Alignment.CenterHorizontally))
+            Muted("FocusGuard 1.4.0", Modifier.align(Alignment.CenterHorizontally))
         }
         return
     }
@@ -154,7 +154,7 @@ private fun GuideSection(ui: UiState, goProtection: () -> Unit) {
             "Home" to "Your week at a glance. Tasks are rows and days are columns; a tick means done. Tap today's mark to tick a task. Below it are today's score, streak and screen time.",
             "Tasks" to "Add what you want to get done. Switch on \"Repeat every day\" for habits like gym or reading. Star up to 3 top priorities. The Check-in section is your evening review.",
             "Focus" to "Pick a time and the apps you need. Until it ends, only those apps plus Phone and Camera work. Strict mode stops you ending it early.",
-            "Apps" to "Blocked: apps that never open. Daily limits: a time cap per app. Time windows: an app only works inside hours you choose, for example 18:00 to 19:00.",
+            "Apps" to "Apps: apps that never open. Limits: a time cap per app. Windows: an app only works inside hours you choose, for example 18:00 to 19:00. Websites: sites that close in your browser, from a popular list or ones you type in.",
             "More" to "Progress charts, themes, this guide, and Protection and setup where you set the partner PIN or remove the app.",
         )
         items(tabs) { (t, d) -> SectionCard(t) { Text(d, style = MaterialTheme.typography.bodyMedium) } }

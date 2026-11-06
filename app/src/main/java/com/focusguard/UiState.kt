@@ -30,6 +30,7 @@ class UiState(context: Context) {
     var blocked by mutableStateOf(store.blocked); private set
     var limits by mutableStateOf(store.limits); private set
     var windows by mutableStateOf(store.windows); private set
+    var sites by mutableStateOf(store.sites); private set
     var themeId by mutableStateOf(store.themeId); private set
     var welcomeSeen by mutableStateOf(store.welcomeSeen); private set
     var screenGoal by mutableStateOf(store.screenGoalMin); private set
@@ -49,7 +50,7 @@ class UiState(context: Context) {
     /** Re-reads everything from storage (call when the app returns to the foreground). */
     fun reload() {
         tasks = store.tasks; templates = store.templates; checkins = store.checkins
-        blocked = store.blocked; limits = store.limits; windows = store.windows
+        blocked = store.blocked; limits = store.limits; windows = store.windows; sites = store.sites
         themeId = store.themeId; welcomeSeen = store.welcomeSeen
         screenGoal = store.screenGoalMin; focusGoal = store.focusGoalMin
         tick(); syncTasks()
@@ -91,6 +92,7 @@ class UiState(context: Context) {
     fun updateBlocked(v: Map<String, String>) { blocked = v; store.blocked = v }
     fun updateLimits(v: Map<String, Int>) { limits = v; store.limits = v }
     fun updateWindows(v: Map<String, Window>) { windows = v; store.windows = v }
+    fun updateSites(v: Set<String>) { sites = v; store.sites = v }
 
     // ---- look and goals
     fun setTheme(id: String) { themeId = id; store.themeId = id }

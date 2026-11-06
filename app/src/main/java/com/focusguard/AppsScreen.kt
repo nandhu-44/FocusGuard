@@ -4,6 +4,8 @@ import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
@@ -13,20 +15,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 
 private const val DAY_MS = 24 * 3_600_000L
 
-/** Apps tab: block apps, cap their daily time, or allow them only at certain hours. */
+/** Apps tab: block apps, cap their daily time, allow them only at certain hours, or block websites. */
 @Composable
 internal fun AppsTab(ui: UiState, initialSeg: Int = 0) {
     var seg by remember { mutableIntStateOf(initialSeg) }
     Column(Modifier.fillMaxSize()) {
-        Segments(listOf("Blocked", "Daily limits", "Time windows"), seg) { seg = it }
+        Segments(listOf("Apps", "Limits", "Windows", "Websites"), seg) { seg = it }
         Box(Modifier.weight(1f)) {
-            when (seg) { 0 -> BlockedSection(ui); 1 -> LimitsSection(ui); else -> WindowsSection(ui) }
+            when (seg) { 0 -> BlockedSection(ui); 1 -> LimitsSection(ui); 2 -> WindowsSection(ui); else -> WebsitesSection(ui) }
         }
     }
 }
@@ -230,4 +234,64 @@ private fun WindowsSection(ui: UiState) {
         picker = false
         sel.firstOrNull()?.let { ui.updateWindows(ui.windows + (it to Window(18 * 60, 19 * 60))) }
     }
+}
+
+// ------------------------------------------------------------------ websites
+
+@Composable
+private fun WebsitesSection(ui: UiState) {
+    val ctx = LocalContext.current
+    val loosen = remember { Loosen(ui) }
+    var input by remember { mutableStateOf("") }
+    val sites = ui.sites
+
+    fun addTyped() {
+        val d = Sites.normalize(input)
+        when {
+            d == null -> toast(ctx, "That doesn't look like a website. Try reddit.com")
+            d in ui.sites -> toast(ctx, "$d is already blocked.")
+            else -> { ui.updateSites(ui.sites + d); input = "" }
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            SectionCard("Block a website", "FocusGuard closes these sites in browsers such as Chrome, Firefox, Edge, Brave and Samsung Internet. " +
+                "It reads the address bar, so a page opened inside another app is not covered.") {
+                OutlinedTextField(
+                    input, { input = it }, label = { Text("Website, for example reddit.com") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { addTyped() }), modifier = Modifier.fillMaxWidth())
+                Button(onClick = { addTyped() }, enabled = input.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Block this website") }
+            }
+        }
+        item {
+            SectionCard("Popular sites", "Block a whole group in one tap.") {
+                Sites.PRESETS.forEachIndexed { i, g ->
+                    if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    val missing = g.domains.count { it !in sites }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(g.name, fontWeight = FontWeight.SemiBold)
+                            Muted(g.domains.take(3).joinToString(", ") + if (g.domains.size > 3) " and ${g.domains.size - 3} more" else "")
+                        }
+                        Button(onClick = { ui.updateSites(ui.sites + g.domains) }, enabled = missing > 0, contentPadding = PaddingValues(horizontal = 14.dp)) {
+                            Text(if (missing == 0) "Blocked" else "Block all")
+                        }
+                    }
+                }
+            }
+        }
+        item { Text("Blocked websites (${sites.size})", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp)) }
+        if (sites.isEmpty()) item { EmptyState("No websites blocked yet.") }
+        items(sites.sorted(), key = { "s$it" }) { d ->
+            SectionCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text(d, fontWeight = FontWeight.SemiBold); Muted("Includes every page and subdomain") }
+                    IconButton(onClick = { loosen.run("site:$d", ctx) { ui.updateSites(ui.sites - d) } }) { Icon(Icons.Default.Delete, "Unblock") }
+                }
+            }
+        }
+    }
+    LoosenPin(loosen)
 }

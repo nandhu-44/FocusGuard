@@ -61,6 +61,7 @@ class ScreenshotTest {
         store.addBlocked("com.instagram.android", "Instagram"); store.addBlocked("com.zhiliaoapp.musically", "TikTok")
         store.limits = mapOf("com.google.android.youtube" to 45, "com.reddit.frontpage" to 30)
         store.windows = mapOf("com.snapchat.android" to Window(18 * 60, 19 * 60))
+        store.sites = setOf("reddit.com", "9gag.com", "tiktok.com", "youtube.com")
         return UiState(ctx)
     }
 
@@ -82,6 +83,7 @@ class ScreenshotTest {
     @Test fun appsBlocked() = shoot("07_apps_blocked", 3, appsSeg = 0)
     @Test fun appsLimits() = shoot("08_apps_limits", 3, appsSeg = 1)
     @Test fun appsWindows() = shoot("09_apps_windows", 3, appsSeg = 2)
+    @Test fun appsSites() = shoot("17_apps_websites", 3, appsSeg = 3)
     @Test fun more() = shoot("10_more", 4)
     @Test fun themes() = shoot("11_themes", 4, more = "THEMES")
     @Test fun guide() = shoot("12_guide", 4, more = "GUIDE")

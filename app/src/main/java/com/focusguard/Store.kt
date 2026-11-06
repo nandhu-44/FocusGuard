@@ -276,6 +276,14 @@ class Store(ctx: Context) {
             p.edit().putString("windows", o.toString()).apply()
         }
 
+    // ---- blocked websites (domains)
+    var sites: Set<String>
+        get() {
+            val a = JSONArray(p.getString("sites", "[]")!!)
+            return (0 until a.length()).map { a.getString(it) }.toSet()
+        }
+        set(v) { p.edit().putString("sites", JSONArray(v.sorted()).toString()).apply() }
+
     // ---- appearance / first run
     var themeId: String
         get() = p.getString("theme", "terminal") ?: "terminal"
