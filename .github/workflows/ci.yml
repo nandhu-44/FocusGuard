@@ -48,7 +48,7 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;36.1.0"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Test and lint
         run: ./gradlew :core:test :core:koverVerify :app:testDebugUnitTest :app:lintDebug --console=plain
