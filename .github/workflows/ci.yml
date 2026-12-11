@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - "NOTICE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/FUNDING.yml"
+  pull_request:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - "NOTICE"
+      - ".github/ISSUE_TEMPLATE/**"
+      - ".github/FUNDING.yml"
+  workflow_dispatch:
+    inputs:
+      apks:
+        description: Also build the debug and release APKs and render screenshots
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.1.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and lint
+        run: ./gradlew :core:test :core:koverVerify :app:testDebugUnitTest :app:lintDebug --console=plain
+
+      - name: Build the APKs
+        if: inputs.apks
+        run: ./gradlew :app:assembleDebug :app:assembleRelease --console=plain
+
+      - name: Check the release build
+        if: inputs.apks
+        run: bash scripts/check-release.sh
+
+      - name: Render screenshots
+        if: inputs.apks
+        run: ./gradlew :app:recordRoborazziDebug --console=plain
+
+      - uses: actions/upload-artifact@v4
+        if: inputs.apks
+        with:
+          name: focusguard-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: failure() || inputs.apks
+        with:
+          name: focusguard-reports
+          path: |
+            app/build/reports
+            core/build/reports
+            app/build/outputs/roborazzi
+          retention-days: 7

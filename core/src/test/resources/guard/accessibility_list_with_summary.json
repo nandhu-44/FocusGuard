@@ -1,0 +1,79 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "an OEM list that shows the description as a row summary",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Accessibility",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "Downloaded apps",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard's own uninstall and settings screens. Nothing leaves your phone.",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Select to Speak",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Off",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "TalkBack",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Off",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

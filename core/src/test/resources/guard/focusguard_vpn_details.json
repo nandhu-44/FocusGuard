@@ -1,0 +1,84 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "Always-on VPN guide must stay reachable",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Version",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "1.0.0",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Always-on VPN",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "id": "android:id/switch_widget",
+    "cls": "android.widget.Switch",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Block connections without VPN",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "id": "android:id/switch_widget",
+    "cls": "android.widget.Switch",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Forget VPN",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

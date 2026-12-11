@@ -1,0 +1,131 @@
+{
+ "expect": "APP_INFO",
+ "uninstallFlow": false,
+ "note": "AOSP 14 app details with view ids",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "App info",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 4,
+    "id": "com.android.settings:id/entity_header",
+    "cls": "android.widget.LinearLayout"
+   },
+   {
+    "depth": 5,
+    "text": "FocusGuard",
+    "id": "com.android.settings:id/entity_header_title",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "Installed",
+    "id": "com.android.settings:id/entity_header_summary",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Open",
+    "id": "com.android.settings:id/button1",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "id": "com.android.settings:id/button2",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Force stop",
+    "id": "com.android.settings:id/button3",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Notifications",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "On",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Permissions",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Notifications",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Storage and cache",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "32.1 MB used in internal storage",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Mobile data and Wi-Fi",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "No data used",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

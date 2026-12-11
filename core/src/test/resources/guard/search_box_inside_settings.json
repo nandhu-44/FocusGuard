@@ -1,0 +1,35 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.Settings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.EditText",
+    "editable": true,
+    "focused": true
+   },
+   {
+    "depth": 5,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Open",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

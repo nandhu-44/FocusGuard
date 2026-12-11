@@ -1,0 +1,28 @@
+{
+ "expect": null,
+ "uninstallFlow": true,
+ "note": "another app whose name starts with ours",
+ "snapshot": {
+  "pkg": "com.google.android.packageinstaller",
+  "cls": "android.app.AlertDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Do you want to uninstall FocusGuardian?",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "OK",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

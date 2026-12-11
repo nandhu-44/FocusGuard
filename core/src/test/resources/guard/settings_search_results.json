@@ -1,0 +1,57 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "Settings search results must stay usable",
+ "snapshot": {
+  "pkg": "com.google.android.settings.intelligence",
+  "cls": "com.android.settings.intelligence.search.SearchActivity",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "id": "android:id/search_src_text",
+    "cls": "android.widget.EditText",
+    "editable": true,
+    "focused": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Apps > All apps",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Accessibility > Downloaded apps",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,118 @@
+package com.focusguard.app
+
+import org.junit.Test
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class ArchitectureTest {
+    private val manifest = File("src/main/AndroidManifest.xml").readText()
+    private val accessibility = File("src/main/res/xml/accessibility_service.xml").readText()
+    private val sources = File("src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+
+    private fun attribute(xml: String, name: String): String? = Regex("$name=\"([^\"]*)\"").find(xml)?.groupValues?.get(1)
+
+    @Test fun noDeviceAdminOrDeviceOwner() {
+        listOf("BIND_DEVICE_ADMIN", "DeviceAdminReceiver", "android.app.device_admin", "DEVICE_ADMIN_ENABLED")
+            .forEach { assertFalse(manifest.contains(it), "manifest must not contain $it") }
+        assertTrue(sources.none { it.readText().contains("DevicePolicyManager") })
+    }
+
+    @Test fun nothingShowsOverTheLockScreen() {
+        listOf("showWhenLocked", "turnScreenOn", "USE_FULL_SCREEN_INTENT", "SYSTEM_ALERT_WINDOW")
+            .forEach { assertFalse(manifest.contains(it), "manifest must not contain $it") }
+    }
+
+    @Test fun backupsAreDisabled() {
+        assertEquals("false", attribute(manifest, "android:allowBackup"))
+        assertEquals("@xml/data_extraction_rules", attribute(manifest, "android:dataExtractionRules"))
+        assertEquals("@xml/backup_rules", attribute(manifest, "android:fullBackupContent"))
+    }
+
+    @Test fun exportedComponentsAreTheLauncherOrBoundOnlyBySystem() {
+        val components = Regex("<(activity|service|receiver|provider)\\b([^>]*)>").findAll(manifest).map { it.groupValues[2] }.toList()
+        components.filter { attribute(it, "android:exported") == "true" }.forEach { attrs ->
+            val name = attribute(attrs, "android:name")
+            val permission = attribute(attrs, "android:permission")
+            assertTrue(
+                name == ".MainActivity" || permission in setOf(
+                    "android.permission.BIND_ACCESSIBILITY_SERVICE",
+                    "android.permission.BIND_VPN_SERVICE",
+                    "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+                ),
+                "$name is exported without a system-only permission",
+            )
+        }
+    }
+
+    @Test fun accessibilityListensToWindowStateChangesOnly() {
+        assertEquals("typeWindowStateChanged", attribute(accessibility, "android:accessibilityEventTypes"))
+        assertEquals("true", attribute(accessibility, "android:canRetrieveWindowContent"))
+        assertEquals(null, attribute(accessibility, "android:accessibilityFlags"))
+        listOf("typeWindowContentChanged", "typeViewScrolled", "typeAllMask", "flagRetrieveInteractiveWindows", "flagReportViewIds")
+            .forEach { assertFalse(accessibility.contains(it), "accessibility config must not contain $it") }
+    }
+
+    @Test fun windowContentIsOnlyReadInsideGuard() {
+        val forbidden = Regex("rootInActiveWindow|getRootInActiveWindow|\\.getSource\\(|\\bsource\\b\\s*[?.]|getWindows\\(|\\bwindows\\b\\s*[?.]|findAccessibilityNodeInfos|AccessibilityNodeInfo")
+        val offenders = sources.filter { "/guard/" !in it.path.replace('\\', '/') && forbidden.containsMatchIn(it.readText()) }
+        assertTrue(offenders.isEmpty(), "node access outside guard/: ${offenders.map { it.name }}")
+    }
+
+    @Test fun viewIdsAndWindowReadsAreSwitchedOnOnlyInsideGuard() {
+        val offenders = sources.filter { "/guard/" !in it.path.replace('\\', '/') && it.readText().contains("FLAG_REPORT_VIEW_IDS") }
+        assertTrue(offenders.isEmpty(), "view ids requested outside guard/: ${offenders.map { it.name }}")
+        val guard = sources.filter { "/guard/" in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }
+        assertTrue(guard.contains("scope.watches(pkg)") && guard.contains("if (!armed()) return"))
+    }
+
+    @Test fun releaseBuildsAreShrunkAndNeverDebuggable() {
+        val gradle = File("build.gradle.kts").readText()
+        val release = gradle.substringAfter("buildTypes {").substringAfter("release {").substringBefore("}")
+        assertTrue(release.contains("isMinifyEnabled = true") && release.contains("isShrinkResources = true"))
+        assertTrue(release.contains("proguard-rules.pro"))
+        assertTrue(release.contains("signingConfig = signingConfigs.findByName(\"release\")"))
+        assertFalse(release.contains("debug"), "release builds never use the debug key")
+        assertTrue(listOf("RELEASE_KEYSTORE_PATH", "RELEASE_KEYSTORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD").all(gradle::contains))
+        assertFalse(gradle.contains("isDebuggable = true"))
+        val rules = File("proguard-rules.pro").readText()
+        listOf("\$\$serializer", "Companion", "INSTANCE", "kotlinx.serialization.KSerializer serializer(...)").forEach {
+            assertTrue(rules.contains(it), "keep rules must cover $it")
+        }
+    }
+
+    @Test fun enforcementAndTheVpnNeverPoll() {
+        val polling = Regex("while\\s*\\(\\s*true\\s*\\)|scheduleAtFixedRate|scheduleWithFixedDelay|postDelayed|Timer\\(\\)|repeatOnLifecycle|Thread\\.sleep|WakeLock")
+        val watched = listOf("/enforce/", "/vpn/", "/notify/")
+        val offenders = sources.filter { file -> watched.any { it in file.path.replace('\\', '/') } && polling.containsMatchIn(file.readText()) }
+        assertTrue(offenders.isEmpty(), "polling in enforcement or the VPN: ${offenders.map { it.name }}")
+    }
+
+    @Test fun hiddenNotificationsAlwaysComeBack() {
+        val notify = sources.filter { "/notify/" in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }
+        assertTrue(notify.contains("snoozeNotification("))
+        listOf("cancelNotification", "cancelAllNotifications", "setNotificationsShown", "migrateNotificationFilter").forEach {
+            assertFalse(notify.contains(it), "notification hiding must only snooze: $it")
+        }
+        val listener = Regex("<service[^>]*NotificationHider[\\s\\S]*?</service>").find(manifest)?.value.orEmpty()
+        assertEquals("conversations|alerting|silent", attribute(listener.substringAfter("default_filter_types"), "android:value"))
+    }
+
+    @Test fun theVpnCarriesDnsOnly() {
+        val service = sources.single { it.name == "DnsVpnService.kt" }.readText()
+        listOf("addRoute(\"0.0.0.0\"", "addRoute(\"::\"", "addRoute(\"0::\"", "setHttpProxy", "excludeRoute").forEach {
+            assertFalse(service.contains(it), "the VPN must not route everything: $it")
+        }
+        assertTrue(service.contains("addRoute(Tunnel.DNS4, 32)") && service.contains("addRoute(Tunnel.DNS6, 128)"))
+        assertTrue(service.contains("addDisallowedApplication(packageName)"))
+        assertTrue(sources.none { it.readText().contains("java.net.Socket(") || it.readText().contains("HttpURLConnection") })
+    }
+
+    @Test fun codeHasNoComments() {
+        val comment = Regex("^\\s*//|(^|\\s)/\\*|^\\s*\\*\\s", RegexOption.MULTILINE)
+        val withComments = (sources + File("src/test/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" })
+            .filter { file -> file.readLines().any { line -> comment.containsMatchIn(line) && !line.contains("://") } }
+        assertTrue(withComments.isEmpty(), "comments found in ${withComments.map { it.name }}")
+    }
+}

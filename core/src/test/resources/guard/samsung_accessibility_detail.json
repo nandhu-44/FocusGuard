@@ -1,0 +1,37 @@
+{
+ "expect": "ACCESSIBILITY",
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.samsung.accessibility",
+  "cls": "com.samsung.accessibility.core.winset.activity.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 4,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "text": "On",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.Switch",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard's own uninstall and settings screens. Nothing leaves your phone.",
+    "cls": "android.widget.TextView"
+   }
+  ]
+ }
+}

@@ -1,0 +1,79 @@
+package com.focusguard.app
+
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.test.core.app.ApplicationProvider
+import android.content.pm.ServiceInfo
+import com.focusguard.app.enforce.BlockerService
+import com.focusguard.app.exam.UninstallResultReceiver
+import com.focusguard.app.focus.SessionAlarmReceiver
+import com.focusguard.app.lock.LockAlarmReceiver
+import com.focusguard.app.notify.NotificationHider
+import com.focusguard.app.vpn.DnsVpnService
+import com.focusguard.app.vpn.SystemEventReceiver
+import com.focusguard.app.vpn.VpnAlarmReceiver
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class MergedManifestTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val forbidden = setOf(
+        "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.USE_FULL_SCREEN_INTENT", "android.permission.BIND_DEVICE_ADMIN",
+        "android.permission.READ_SMS", "android.permission.RECEIVE_SMS", "android.permission.SEND_SMS", "android.permission.READ_CONTACTS",
+        "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION", "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA", "android.permission.READ_CALL_LOG", "android.permission.READ_PHONE_STATE",
+    )
+
+    @Suppress("DEPRECATION")
+    private fun info() = context.packageManager.getPackageInfo(
+        context.packageName,
+        PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS,
+    )
+
+    @Test fun mergedManifestRequestsNothingInvasive() {
+        val requested = info().requestedPermissions.orEmpty().toSet()
+        assertTrue((requested intersect forbidden).isEmpty(), "invasive permissions: ${requested intersect forbidden}")
+        val expected = setOf(
+            "android.permission.QUERY_ALL_PACKAGES", "android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+            "android.permission.POST_NOTIFICATIONS", "android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.USE_EXACT_ALARM",
+        )
+        assertTrue(requested.containsAll(expected), "missing: ${expected - requested}")
+    }
+
+    @Test fun vpnServiceIsBoundOnlyByTheSystemAndRunsAsSpecialUse() {
+        val service = info().services.orEmpty().single { it.name == DnsVpnService::class.java.name }
+        assertEquals("android.permission.BIND_VPN_SERVICE", service.permission)
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, service.foregroundServiceType)
+    }
+
+    @Test fun receiversAreNotExported() {
+        val receivers = info().receivers.orEmpty().filter { it.name.startsWith("com.focusguard.app") }
+        assertEquals(
+            setOf(
+                VpnAlarmReceiver::class.java.name, SystemEventReceiver::class.java.name, SessionAlarmReceiver::class.java.name,
+                LockAlarmReceiver::class.java.name, UninstallResultReceiver::class.java.name,
+            ),
+            receivers.map { it.name }.toSet(),
+        )
+        assertTrue(receivers.none { it.exported })
+    }
+
+    @Test fun notificationHidingIsBoundOnlyByTheSystem() {
+        val service = info().services.orEmpty().single { it.name == NotificationHider::class.java.name }
+        assertEquals("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE", service.permission)
+        assertTrue(service.exported)
+    }
+
+    @Test fun blockerServiceIsBoundOnlyByTheSystem() {
+        val service = info().services.orEmpty().single { it.name == BlockerService::class.java.name }
+        assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", service.permission)
+        assertTrue(info().receivers.orEmpty().none { it.permission == "android.permission.BIND_DEVICE_ADMIN" })
+    }
+}

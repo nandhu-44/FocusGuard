@@ -1,0 +1,33 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.vpndialogs",
+  "cls": "com.android.vpndialogs.ConfirmDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Connection request",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 3,
+    "text": "FocusGuard wants to set up a VPN connection that allows it to monitor network traffic.",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "OK",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

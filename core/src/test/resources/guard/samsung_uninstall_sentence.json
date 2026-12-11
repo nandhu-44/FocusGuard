@@ -1,0 +1,29 @@
+{
+ "expect": "UNINSTALL",
+ "uninstallFlow": true,
+ "note": "Samsung puts the name in the sentence",
+ "snapshot": {
+  "pkg": "com.google.android.packageinstaller",
+  "cls": "android.app.AlertDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Do you want to uninstall FocusGuard?",
+    "id": "android:id/message",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "App info",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "Instagram",
+    "id": "com.android.settings:id/entity_header_title",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Open",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Force stop",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

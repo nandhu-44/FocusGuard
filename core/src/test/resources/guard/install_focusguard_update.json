@@ -1,0 +1,33 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.google.android.packageinstaller",
+  "cls": "com.android.packageinstaller.PackageInstallerActivity",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 3,
+    "text": "Do you want to update this app?",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Update",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

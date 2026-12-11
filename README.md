@@ -1,55 +1,47 @@
-# FocusGuard
+<p align="center">
+  <img src="docs/brand/icon.png" width="128" height="128" alt="FocusGuard's red panda icon">
+</p>
 
-A strict self-control app for Android. It helps you spend less time on your phone and more on what matters.
-It is meant to be installed on your **own** phone, with your agreement.
+<h1 align="center">FocusGuard</h1>
 
-| Home | Tasks | Focus | Time windows | Websites | Focus Home | Themes |
-|---|---|---|---|---|---|---|
-| ![Home](docs/screenshots/home.png) | ![Tasks](docs/screenshots/tasks.png) | ![Focus](docs/screenshots/focus.png) | ![Time windows](docs/screenshots/time-windows.png) | ![Websites](docs/screenshots/websites.png) | ![Focus Home](docs/screenshots/focus-home.png) | ![Themes](docs/screenshots/themes.png) |
+<p align="center">Blocks distracting apps and websites on Android, uses almost no battery, and never locks you out of your own phone.</p>
 
-*Screenshots are rendered from the real screens on the JVM (see "Screenshots" below), with sample data.*
+## Features
 
-## What it does
-- **Home**: a task calendar (tasks as rows, the last 7 days as columns) above today's score, check-in streak, tasks done and screen time.
-- **Tasks**: a to-do list with up to 3 starred priorities a day and a **Repeat every day** switch for habits. Unfinished tasks carry over. A morning plan reminder and an evening check-in.
-- **Focus**: set a timer and choose the apps you need. Everything else is closed. **Phone, Camera and your home screen are never blocked.**
-  The **Focus Home** screen shows only your allowed apps, Phone and Camera while the session runs. Strict mode can't be ended without the partner PIN.
-- **Apps**: **Apps** are closed on launch and uninstalled when installed. **Limits** cap minutes per app. **Windows** let an app run only at set hours (for example 18:00 to 19:00) and close it afterwards. **Websites** blocks sites in browsers: pick a popular group (social media, video, feeds and memes) or type any site. Subdomains are covered.
-- **More**: progress charts, nine themes (dark and light), a how-to guide, and Protection and setup.
-- **Protection**: the partner PIN (a friend types it so you never know it), device-admin self-protection, and an in-app **Remove FocusGuard** button.
+- **Block lists:** 50 services (every version of each app, plus its websites) or any installed app, always or on a schedule.
+- **Websites in every browser and app:** an on-device DNS filter that runs as a local VPN for DNS lookups only. An optional family filter (Cloudflare, CleanBrowsing or AdGuard) blocks adult sites too.
+- **Focus sessions and daily limits:** block your lists, or allow only chosen apps, for a while. Lists can cap time, opens or allowed hours each day.
+- **Locks with a guardian:** keep lists from being loosened until a set time. A friend or parent holds a 6-digit code in any authenticator app, and the emergency exit works without them.
+- **Exam mode:** lock distractions until a date, optionally uninstall apps, and reinstall them from the Exam Vault afterwards.
+- **Tamper guard:** during a protected lock, FocusGuard's own uninstall, App info and Accessibility pages are covered. Nothing else is touched.
+- **Held notifications (optional):** notifications from blocked apps wait until the block ends. They are never deleted.
+
+Everything runs on the phone. There is no account and no server.
+
+| Today | Blocks | Block screen | Focus | Websites | Guard |
+|---|---|---|---|---|---|
+| ![](docs/screenshots/readme/today.png) | ![](docs/screenshots/readme/blocks.png) | ![](docs/screenshots/readme/block-screen.png) | ![](docs/screenshots/readme/focus.png) | ![](docs/screenshots/readme/websites.png) | ![](docs/screenshots/readme/guard.png) |
 
 ## Install
-Build with `./gradlew assembleDebug`, copy `app/build/outputs/apk/debug/app-debug.apk` to the phone and open it (allow "install unknown apps").
-Send the file by Drive, USB or a zip, not by WhatsApp, which can corrupt APKs.
-Then open **More > Protection and setup** and turn on Accessibility, Device admin, Usage access and Notifications.
 
-## Maximum strength (optional)
-On a phone with no accounts, run `adb shell dpm set-device-owner com.focusguard/.AdminReceiver`, then add your accounts back.
-This also suspends blocked apps, disables safe mode, factory reset, force-stop and clock changes, and removes blocked installs silently.
-To undo it, use **Remove FocusGuard** in the app.
+Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44/FocusGuard/releases) and open it on your phone. FocusGuard needs Android 8.0 or later. Its package name is `com.focusguard.app`, so it installs alongside the older FocusGuard app (`com.focusguard`) if you still have it.
 
-## How to remove FocusGuard
-- **In the app:** More > Protection and setup > Remove FocusGuard. It needs the partner PIN, or a 30 minute wait if no PIN is set,
-  and is refused during a focus session.
-- **From a computer** (not for Device Owner mode): `adb shell dpm remove-active-admin com.focusguard/.AdminReceiver`, then uninstall as normal.
-- Protection of the Settings pages only starts once device admin is active, so setting FocusGuard up is never blocked.
+On Android 13 and later, Android holds back the accessibility service of an app installed from a file: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard walks you through it.
 
-## Honest limits
-- Website blocking reads the browser's address bar (Chrome, Firefox, Edge, Brave, Samsung Internet, Opera, DuckDuckGo and others). A site opened inside another app's built-in page view, or in a browser whose address bar can't be read, is not covered. Use app blocking for those apps.
-- Without Device Owner, safe mode, adb or a factory reset can still get around FocusGuard.
-- Changing the phone's clock can reset a daily limit, unless Device Owner mode is on.
-- Preinstalled system apps (e.g. YouTube on many phones) can't be uninstalled. They are blocked on launch instead.
-- Limit timing comes from Accessibility events (cross-checked with Android's usage stats), so it can be off by a few seconds.
-- Some manufacturers kill background services. Exempt FocusGuard from battery optimisation if blocking stops.
-- The uninstall auto-confirm matches English button text ("OK", "Uninstall", "Delete").
+## Build
 
-## Development
+You need JDK 21 and an Android SDK with `platforms;android-36`.
+
+```bash
+./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug
 ```
-export ANDROID_HOME=/path/to/android-sdk
-./gradlew testDebugUnitTest lintDebug assembleDebug
-```
-Core rules (`Policy`, `ScreenRules`, `Windows`, `CalendarGrid`, `Tasks`, `Limits`, `Essentials`, `Themes`, `Pin`, `Schedule`, `Streaks`) are plain Kotlin and unit-tested in `app/src/test`.
 
-### Screenshots
-`./gradlew recordRoborazziDebug` renders the real screens with Robolectric and Roborazzi into `app/build/screenshots`.
-These tests are skipped in a normal `test` run. The first run downloads the Robolectric Android 14 jar.
+The APK is written to `app/build/outputs/apk/debug/`. `core/` holds the pure Kotlin logic and `app/` the Android UI and services. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
+
+## Docs
+
+[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE). FocusGuard is source-available: free to use, fork, and modify for personal and noncommercial use. Commercial use needs written permission from the author. See [NOTICE](NOTICE).

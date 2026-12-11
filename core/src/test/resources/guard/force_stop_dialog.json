@@ -1,0 +1,34 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "android.app.AlertDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Force stop?",
+    "id": "android:id/alertTitle",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 3,
+    "text": "If you force stop an app, it may misbehave.",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "OK",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}
