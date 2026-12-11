@@ -27,7 +27,7 @@ if $signed; then
     echo "The release APK isn't signed, or its signature doesn't verify"
     exit 1
   fi
-  release_certs=$(sed -n 's/^Signer .*certificate SHA-256 digest:[[:space:]]*//p' <<< "$certs" | tr -d ': ' | tr 'A-F' 'a-f' | sort -u)
+  release_certs=$(sed -nE 's/^(V[0-9.]+ )?Signer.*certificate SHA-256 digest:[[:space:]]*//p' <<< "$certs" | tr -d ': ' | tr 'A-F' 'a-f' | sort -u)
   debug_cert=$(keytool -list -v -keystore keystore/debug.keystore -storepass android -alias androiddebugkey | sed -n 's/^[[:space:]]*SHA-*256:[[:space:]]*//p' | tr -d ': ' | tr 'A-F' 'a-f' | sort -u)
   if [ -z "$release_certs" ] || [ -z "$debug_cert" ]; then
     echo "Couldn't read the signing certificates (release='${release_certs}', debug='${debug_cert}')"
