@@ -1,0 +1,93 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "All apps",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Calculator",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "16 MB",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "32 MB",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Instagram",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "410 MB",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Photos",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "120 MB",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FocusGuard</string>
+    <string name="accessibility_service_label">FocusGuard</string>
+    <string name="accessibility_description">FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard\'s own uninstall and settings screens. Nothing leaves your phone.</string>
+    <string name="notification_listener_label">FocusGuard notification hiding</string>
+    <string name="vpn_session">FocusGuard website blocking</string>
+    <string name="channel_status">Website blocking</string>
+    <string name="channel_status_description">Shows while FocusGuard filters websites on your phone.</string>
+    <string name="channel_alerts">Protection alerts</string>
+    <string name="channel_alerts_description">Tells you when website blocking stops.</string>
+    <string name="channel_focus">Focus session</string>
+    <string name="channel_focus_description">Shows the time left while a focus session runs.</string>
+    <string name="channel_focus_done">Focus session done</string>
+    <string name="channel_focus_done_description">Tells you when a focus session ends.</string>
+    <string name="channel_locks">Locks</string>
+    <string name="channel_locks_description">Tells you when a lock ends or its emergency exit is ready.</string>
+</resources>

@@ -1,0 +1,277 @@
+package com.focusguard.app.ui.today
+
+import com.focusguard.app.ui.components.NavRow
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.LockClock
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.focusguard.app.ui.lock.LockSummaryCard
+import com.focusguard.core.lock.Lock
+import com.focusguard.core.model.Blocklist
+import com.focusguard.core.model.DayUsage
+import com.focusguard.core.model.FocusSession
+import com.focusguard.core.model.Goal
+import com.focusguard.app.ui.focus.rememberNow
+import com.focusguard.app.ui.format.TimeText
+import com.focusguard.app.system.HealthState
+import com.focusguard.app.ui.nav.LocalIs24Hour
+import com.focusguard.app.ui.web.WebAction
+import com.focusguard.app.ui.web.WebStatusCard
+import com.focusguard.app.ui.web.describe
+import com.focusguard.app.vpn.WebState
+import com.focusguard.app.vpn.WebStatus
+import java.time.ZoneId
+import com.focusguard.app.ui.components.ActionTile
+import com.focusguard.app.ui.components.CardShape
+import com.focusguard.app.ui.components.IconBadge
+import com.focusguard.app.ui.components.Mascot
+import com.focusguard.app.ui.components.MascotPose
+import com.focusguard.app.ui.components.PromiseRow
+import com.focusguard.app.ui.components.ScreenHeader
+import com.focusguard.app.ui.components.SectionCard
+import com.focusguard.app.ui.theme.LocalExtraColors
+
+fun goalLabel(goal: Goal?): String = when (goal) {
+    Goal.DAILY_GUARD -> "Daily guard"
+    Goal.EXAM_LOCK_IN -> "Exam lock-in"
+    Goal.GUARDIAN -> "Guardian-controlled"
+    null -> "No goal set"
+}
+
+data class TodayUi(
+    val goal: Goal?,
+    val health: HealthState,
+    val hasBlocks: Boolean,
+    val blockedNow: Int,
+    val blocksToday: Int,
+    val web: WebStatus = WebStatus(),
+    val session: FocusSession? = null,
+    val today: DayUsage? = null,
+    val locks: List<Lock> = emptyList(),
+    val lists: List<Blocklist> = emptyList(),
+    val now: Long = 0L,
+    val vaultCount: Int = 0,
+    val examRunning: Boolean = false,
+)
+
+enum class ShieldStatus { OFF, STOPPED, EMPTY, ON }
+
+fun TodayUi.status(): ShieldStatus = when {
+    !health.accessibilityEnabled -> ShieldStatus.OFF
+    !health.serviceRunning -> ShieldStatus.STOPPED
+    !hasBlocks -> ShieldStatus.EMPTY
+    else -> ShieldStatus.ON
+}
+
+@Composable
+fun TodayScreen(
+    ui: TodayUi,
+    onTurnOn: () -> Unit,
+    onOpenLegacyInfo: () -> Unit,
+    onStartFocus: () -> Unit,
+    onExamMode: () -> Unit,
+    onBlockApps: () -> Unit,
+    onGuardian: () -> Unit,
+    onWebAction: (WebAction) -> Unit = {},
+    onInsights: () -> Unit = {},
+    onLocks: () -> Unit = {},
+    now: Long = System.currentTimeMillis(),
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        ScreenHeader("Today", subtitle = "Goal: ${goalLabel(ui.goal)}")
+        val session = ui.session
+        if (session != null && ui.health.protecting) FocusHero(session, onStartFocus) else StatusHero(ui, onTurnOn, onBlockApps)
+        if (ui.web.needsAction) WebStatusCard(ui.web, ui.web.describe(now, ZoneId.systemDefault(), LocalIs24Hour.current), onWebAction)
+        if (ui.health.legacyInstalled) LegacyCard(onOpenLegacyInfo)
+        if (ui.locks.isNotEmpty()) LockSummaryCard(ui.locks, ui.lists, ui.now, onLocks)
+        if (ui.vaultCount > 0 && !ui.examRunning) {
+            SectionCard {
+                NavRow(
+                    "Exam Vault",
+                    if (ui.vaultCount == 1) "Your exam is over. 1 app to reinstall" else "Your exam is over. ${ui.vaultCount} apps to reinstall",
+                    Icons.Outlined.Inventory2,
+                    onClick = onExamMode,
+                )
+            }
+        }
+        UsageCard(ui.today, onInsights)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Start focus", "Only the apps you choose", Icons.Outlined.Timer, Modifier.weight(1f), onStartFocus)
+            ActionTile("Exam mode", if (ui.examRunning) "Exam lock running" else "Lock in until exams end", Icons.Outlined.School, Modifier.weight(1f), onExamMode)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Block apps", "Apps, services and sites", Icons.Outlined.Block, Modifier.weight(1f), onBlockApps)
+            ActionTile("Guardian", "Friend or parent unlock", Icons.Outlined.Groups, Modifier.weight(1f), onGuardian)
+        }
+        SectionCard(title = "You stay in control") {
+            PromiseRow(Icons.Outlined.CheckCircle, "No lock running? Uninstall FocusGuard any time.")
+            PromiseRow(Icons.Outlined.LockClock, "Every lock ends on time and has an emergency exit.")
+            PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages, camera and Settings always work.")
+        }
+    }
+}
+
+private data class HeroContent(
+    val pose: MascotPose,
+    val title: String,
+    val body: String,
+    val action: String?,
+)
+
+@Composable
+private fun StatusHero(ui: TodayUi, onTurnOn: () -> Unit, onBlockApps: () -> Unit) {
+    val status = ui.status()
+    val content = when (status) {
+        ShieldStatus.OFF -> HeroContent(
+            MascotPose.SLEEPING, "Protection is off",
+            "Turn on the FocusGuard app blocker in Accessibility so your blocks can work.", "Turn on",
+        )
+        ShieldStatus.STOPPED -> HeroContent(
+            MascotPose.SLEEPING, "Protection stopped",
+            "Android stopped the app blocker. Turn FocusGuard off and on again in Accessibility settings.", "Open settings",
+        )
+        ShieldStatus.EMPTY -> HeroContent(
+            MascotPose.SHIELD, "Ready, nothing to block yet",
+            "Pick the apps that pull you in and FocusGuard will close them.", "Add distractions",
+        )
+        ShieldStatus.ON -> HeroContent(
+            MascotPose.SHIELD, "Shield on",
+            "${plural(ui.blockedNow, "app")} blocked right now · ${plural(ui.blocksToday, "block")} today" + webLine(ui.web), null,
+        )
+    }
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Mascot(content.pose, 72.dp)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(content.title, style = MaterialTheme.typography.titleLarge)
+                    Text(content.body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (content.action != null) {
+                Button(
+                    onClick = if (status == ShieldStatus.EMPTY) onBlockApps else onTurnOn,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(content.action) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FocusHero(session: FocusSession, onOpen: () -> Unit) {
+    val now = rememberNow()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Mascot(MascotPose.EXAM, 72.dp)
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Focus · ${TimeText.countdown(session.remainingMs(now))} left", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        session.goal.ifBlank { if (session.allowOnly) "Only your focus apps work" else "Your chosen lists are blocked" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            OutlinedButton(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Open session") }
+        }
+    }
+}
+
+@Composable
+private fun UsageCard(today: DayUsage?, onInsights: () -> Unit) {
+    SectionCard(title = "Today so far") {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Figure("Screen time", TimeText.durationMs(today?.screenMs ?: 0), Modifier.weight(1f))
+            Figure("Opens", (today?.totalOpens ?: 0).toString(), Modifier.weight(1f))
+            Figure("Focus", TimeText.durationMs(today?.focusMs ?: 0), Modifier.weight(1f))
+        }
+        TextButton(onClick = onInsights) {
+            Icon(Icons.Outlined.Insights, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("See insights")
+        }
+    }
+}
+
+@Composable
+private fun Figure(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+@Composable
+private fun LegacyCard(onOpenLegacyInfo: () -> Unit) {
+    SectionCard(
+        title = "The old FocusGuard app is still installed",
+        subtitle = "Running both wastes battery, and the old app can block Settings while its device admin is on. " +
+            "Remove it from the old app: More → Protection and setup → Remove FocusGuard. If its PIN is lost, see the testing guide.",
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(Icons.Outlined.WarningAmber, LocalExtraColors.current.warn, MaterialTheme.colorScheme.surface, 36)
+            Spacer(Modifier.width(12.dp))
+            OutlinedButton(onClick = onOpenLegacyInfo, modifier = Modifier.weight(1f)) { Text("Open old app info") }
+        }
+    }
+}
+
+fun webLine(web: WebStatus): String = when (web.state) {
+    WebState.ON -> "\nWebsites blocked in every browser and app"
+    WebState.STARTING -> "\nWebsite blocking is starting"
+    WebState.WAITING -> "\nWebsite blocking waits for your schedule"
+    WebState.OFF -> "\nWebsite blocking is off"
+    else -> ""
+}
+
+fun plural(count: Int, word: String): String = "$count $word${if (count == 1) "" else "s"}"

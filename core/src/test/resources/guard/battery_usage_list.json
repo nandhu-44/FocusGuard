@@ -1,0 +1,74 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Battery usage",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Screen",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "12%",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Less than 1%",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "YouTube",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "8%",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

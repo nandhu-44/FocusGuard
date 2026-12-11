@@ -1,0 +1,436 @@
+package com.focusguard.app.ui.nav
+
+import android.os.Build
+import com.focusguard.app.ui.theme.dynamicColorAvailable
+import com.focusguard.app.system.Diagnostics
+import com.focusguard.app.ui.settings.DiagnosticsScreen
+import com.focusguard.app.ui.settings.ProtectionScreen
+import com.focusguard.app.ui.exam.ExamStatusScreen
+import com.focusguard.app.ui.exam.ExamSetupScreen
+import com.focusguard.core.lock.LockMachine
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import com.focusguard.core.model.Blocklist
+import com.focusguard.app.system.Health
+import com.focusguard.app.ui.AppActions
+import com.focusguard.app.ui.AppUiState
+import com.focusguard.app.ui.blocks.BlocklistEditorScreen
+import com.focusguard.app.ui.blocks.BlocksScreen
+import com.focusguard.app.ui.components.FocusApp
+import com.focusguard.app.ui.focus.FocusScreen
+import com.focusguard.app.ui.insights.InsightsScreen
+import com.focusguard.app.ui.lock.GuardianActivityScreen
+import com.focusguard.app.ui.lock.GuardianDialog
+import com.focusguard.app.ui.lock.LockSetupScreen
+import com.focusguard.app.ui.lock.LocksScreen
+import com.focusguard.app.ui.lock.PairingScreen
+import com.focusguard.app.ui.onboarding.OnboardingScreen
+import com.focusguard.app.ui.settings.SettingsScreen
+import com.focusguard.app.ui.today.TodayScreen
+import com.focusguard.app.ui.today.TodayUi
+import com.focusguard.app.ui.web.WebAction
+import com.focusguard.app.ui.web.WebsitesScreen
+import kotlinx.serialization.Serializable
+
+@Serializable data object TodayRoute
+@Serializable data object BlocksRoute
+@Serializable data object FocusRoute
+@Serializable data object SettingsRoute
+@Serializable data class EditorRoute(val id: String = "")
+@Serializable data object WebsitesRoute
+@Serializable data object InsightsRoute
+@Serializable data object LocksRoute
+@Serializable data object ExamRoute
+@Serializable data object ProtectionRoute
+@Serializable data object DiagnosticsRoute
+@Serializable data class LockSetupRoute(val listIds: String = "")
+@Serializable data object PairingRoute
+@Serializable data object GuardianActivityRoute
+
+enum class Jump { FOCUS, LOCKS, EXAM }
+
+val LocalIs24Hour = staticCompositionLocalOf { true }
+
+enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val route: Any) {
+    TODAY("Today", Icons.Outlined.Today, Icons.Filled.Today, TodayRoute),
+    BLOCKS("Blocks", Icons.Outlined.Block, Icons.Filled.Block, BlocksRoute),
+    FOCUS("Focus", Icons.Outlined.Timer, Icons.Filled.Timer, FocusRoute),
+    SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings, SettingsRoute),
+}
+
+@Composable
+fun AppRoot(
+    state: AppUiState,
+    versionName: String,
+    actions: AppActions,
+    startTab: Tab = Tab.TODAY,
+    jump: Jump? = null,
+    onJumped: () -> Unit = {},
+) {
+    if (!state.config.onboardingDone) {
+        OnboardingScreen(
+            servicePackages = state.servicePackages,
+            accessibilityOn = state.health.accessibilityEnabled,
+            showRestrictedHelp = state.showRestrictedHelp,
+            onOpenAccessibility = actions.onOpenAccessibility,
+            onOpenAppInfo = { actions.onOpenAppInfo(null) },
+            onFinish = actions.onFinishOnboarding,
+            initialGoal = state.config.goal,
+            webConsented = state.web.consented,
+            onAllowWebBlocking = actions.onTurnOnWebBlocking,
+        )
+    } else {
+        MainScaffold(state, versionName, actions, if (jump == Jump.FOCUS) Tab.FOCUS else startTab, jump = jump, onJumped = onJumped)
+    }
+}
+
+@Composable
+fun MainScaffold(
+    state: AppUiState,
+    versionName: String,
+    actions: AppActions,
+    startTab: Tab = Tab.TODAY,
+    startRoute: Any? = null,
+    jump: Jump? = null,
+    onJumped: () -> Unit = {},
+) {
+    val navController = rememberNavController()
+    val entry by navController.currentBackStackEntryAsState()
+    val destination = entry?.destination
+    val is24h = LocalIs24Hour.current
+    LaunchedEffect(jump) {
+        when (jump) {
+            Jump.FOCUS -> navController.openTab(Tab.FOCUS)
+            Jump.LOCKS -> navController.navigate(LocksRoute) { launchSingleTop = true }
+            Jump.EXAM -> navController.navigate(ExamRoute) { launchSingleTop = true }
+            null -> return@LaunchedEffect
+        }
+        onJumped()
+    }
+    GuardianDialog(state.guardian, actions.onGuardianCode, actions.onGuardianDismiss, onLocks = { navController.navigate(LocksRoute) { launchSingleTop = true } })
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = { if (destination == null || destination.isTab()) BottomBar(navController, destination) },
+    ) { padding ->
+        NavHost(navController, startDestination = startRoute ?: startTab.route, modifier = Modifier.padding(padding)) {
+            composable<TodayRoute> {
+                TodayScreen(
+                    ui = TodayUi(
+                        goal = state.config.goal,
+                        health = state.health,
+                        hasBlocks = state.config.blocklists.any { it.enabled && !it.isEmpty },
+                        blockedNow = state.blockedNow,
+                        blocksToday = state.blocksToday,
+                        web = state.web,
+                        session = state.session,
+                        today = state.today,
+                        locks = state.activeLocks,
+                        lists = state.config.blocklists,
+                        now = state.now,
+                        vaultCount = state.vault.size,
+                        examRunning = state.runningExam != null,
+                    ),
+                    onTurnOn = actions.onOpenAccessibility,
+                    onOpenLegacyInfo = { actions.onOpenAppInfo(Health.LEGACY_PACKAGE) },
+                    onStartFocus = { navController.openTab(Tab.FOCUS) },
+                    onExamMode = { navController.navigate(ExamRoute) },
+                    onBlockApps = { navController.openTab(Tab.BLOCKS) },
+                    onGuardian = { navController.openTab(Tab.SETTINGS) },
+                    onWebAction = { actions.handle(it) },
+                    onInsights = { navController.navigate(InsightsRoute) },
+                    onLocks = { navController.navigate(LocksRoute) },
+                )
+            }
+            composable<BlocksRoute> {
+                BlocksScreen(
+                    lists = state.config.blocklists,
+                    is24h = is24h,
+                    onOpen = { navController.navigate(EditorRoute(it)) },
+                    onNew = { navController.navigate(EditorRoute()) },
+                    onToggle = actions.onToggleBlocklist,
+                    today = state.today,
+                    locks = state.lockedLists.associateWith { id -> state.lockOf(id) },
+                    breaks = LockMachine.breakWindows(state.runtime, state.now).mapValues { it.value.end },
+                    now = state.now,
+                    onLock = { navController.navigate(LockSetupRoute()) },
+                )
+            }
+            composable<EditorRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<EditorRoute>()
+                val existing = state.config.blocklist(route.id)
+                val initial = existing ?: Blocklist(id = "", name = if (state.config.blocklists.isEmpty()) "Distractions" else "New list")
+                BlocklistEditorScreen(
+                    initial = initial,
+                    isNew = existing == null,
+                    apps = state.apps,
+                    appsLoaded = state.appsLoaded,
+                    servicePackages = state.servicePackages,
+                    essentials = state.essentials,
+                    is24h = is24h,
+                    onLoadApps = actions.onLoadApps,
+                    onSave = { list -> actions.onSaveBlocklist(list) { navController.popBackStack(route, inclusive = true) } },
+                    onDelete = { actions.onDeleteBlocklist(route.id) { navController.popBackStack(route, inclusive = true) } },
+                    onBack = { navController.popBackStack() },
+                    webReady = state.config.webBlocking && state.web.consented,
+                    onTurnOnWebBlocking = actions.onTurnOnWebBlocking,
+                    lock = existing?.let { state.lockOf(it.id) },
+                    hasGuardian = state.hasGuardian,
+                    now = state.now,
+                    onLock = { navController.navigate(LockSetupRoute(route.id)) },
+                )
+            }
+            composable<FocusRoute> {
+                FocusScreen(
+                    config = state.config,
+                    session = state.session,
+                    apps = state.apps,
+                    appsLoaded = state.appsLoaded,
+                    essentials = state.essentials,
+                    focusApps = state.focusApps(),
+                    labels = state.labels,
+                    onLoadApps = actions.onLoadApps,
+                    onStart = actions.onStartFocus,
+                    onStop = actions.onStopFocus,
+                    onExtend = actions.onExtendFocus,
+                    onLaunch = actions.onLaunchApp,
+                    sessionLocked = state.sessionLock != null,
+                    hasGuardian = state.hasGuardian,
+                    onAskGuardian = actions.onAskGuardian,
+                    onLocks = { navController.navigate(LocksRoute) },
+                    onExam = { navController.navigate(ExamRoute) },
+                    examRunning = state.runningExam != null,
+                )
+            }
+            composable<ExamRoute> {
+                val exam = state.runningExam
+                if (exam != null) {
+                    ExamStatusScreen(
+                        exam = exam,
+                        lock = state.activeLocks.firstOrNull { it.id == exam.lockId },
+                        lists = state.config.blocklists,
+                        vault = state.vault,
+                        labels = state.appLabels,
+                        onBack = { navController.popBackStack() },
+                        onLocks = { navController.navigate(LocksRoute) },
+                        onContinue = actions.onContinueUninstall,
+                        onStop = actions.onStopUninstall,
+                        onOpenAppInfo = { actions.onOpenAppInfo(it) },
+                    )
+                } else {
+                    ExamSetupScreen(
+                        lists = state.config.blocklists,
+                        serviceApps = state.serviceApps,
+                        servicePackages = state.servicePackages,
+                        apps = state.apps,
+                        appsLoaded = state.appsLoaded,
+                        essentials = state.essentials,
+                        hasGuardian = state.hasGuardian,
+                        vault = state.vault,
+                        onLoadApps = actions.onLoadApps,
+                        onBack = { navController.popBackStack() },
+                        onStart = actions.onStartExam,
+                        onAddGuardian = { navController.navigate(PairingRoute) },
+                        onOpenAppInfo = { actions.onOpenAppInfo(it) },
+                        onReinstall = actions.onReinstall,
+                        onForget = actions.onForgetVaultApp,
+                        onClearVault = actions.onClearVault,
+                        serviceAppsLoaded = state.serviceAppsLoaded,
+                        reusableListId = state.examReusableListId,
+                    )
+                }
+            }
+            composable<InsightsRoute> {
+                InsightsScreen(days = state.days, labels = state.labels, onBack = { navController.popBackStack() })
+            }
+            composable<LocksRoute> {
+                LocksScreen(
+                    locks = state.activeLocks,
+                    breaks = state.runtime.breaks,
+                    lists = state.config.blocklists,
+                    hasGuardian = state.hasGuardian,
+                    onBack = { navController.popBackStack() },
+                    onNewLock = { navController.navigate(LockSetupRoute()) },
+                    onAddGuardian = { navController.navigate(PairingRoute) },
+                    onAskGuardian = actions.onAskGuardian,
+                    onGuardian = actions.onGuardian,
+                    onRequestEmergency = actions.onRequestEmergency,
+                    onCancelEmergency = actions.onCancelEmergency,
+                    onUseEmergency = actions.onUseEmergency,
+                )
+            }
+            composable<LockSetupRoute> { backStackEntry ->
+                val route = backStackEntry.toRoute<LockSetupRoute>()
+                LockSetupScreen(
+                    lists = state.config.blocklists,
+                    preselected = route.listIds.split(',').filter { it.isNotEmpty() }.toSet(),
+                    hasGuardian = state.hasGuardian,
+                    onBack = { navController.popBackStack() },
+                    onCreate = { draft ->
+                        actions.onCreateLock(draft)
+                        navController.popBackStack()
+                    },
+                )
+            }
+            composable<PairingRoute> {
+                PairingScreen(
+                    ui = state.pairing,
+                    onNewPairing = actions.onNewPairing,
+                    onConfirm = actions.onConfirmPairing,
+                    onDone = {
+                        actions.onFinishPairing()
+                        navController.popBackStack()
+                    },
+                    onBack = {
+                        actions.onFinishPairing()
+                        navController.popBackStack()
+                    },
+                )
+            }
+            composable<GuardianActivityRoute> {
+                GuardianActivityScreen(events = state.runtime.integrity, now = state.now, onBack = { navController.popBackStack() })
+            }
+            composable<SettingsRoute> {
+                SettingsScreen(
+                    themeMode = state.config.themeMode,
+                    versionName = versionName,
+                    health = state.health,
+                    onThemeChange = actions.onThemeChange,
+                    onUninstall = actions.onUninstall,
+                    onOpenAccessibility = actions.onOpenAccessibility,
+                    onOpenLegacyInfo = { actions.onOpenAppInfo(Health.LEGACY_PACKAGE) },
+                    web = state.web,
+                    onOpenWebsites = { navController.navigate(WebsitesRoute) },
+                    hasGuardian = state.hasGuardian,
+                    locks = state.activeLocks,
+                    now = state.now,
+                    onLocks = { navController.navigate(LocksRoute) },
+                    onAddGuardian = { navController.navigate(PairingRoute) },
+                    onGuardianActivity = { navController.navigate(GuardianActivityRoute) },
+                    onRemoveGuardian = actions.onRemoveGuardian,
+                    protectionOn = state.guardedLock != null,
+                    onProtection = { navController.navigate(ProtectionRoute) },
+                    dynamicColor = state.config.dynamicColor,
+                    dynamicColorAvailable = dynamicColorAvailable(),
+                    onDynamicColorChange = actions.onDynamicColorChange,
+                    alwaysAllowed = state.config.alwaysAllowed,
+                    apps = state.apps,
+                    appsLoaded = state.appsLoaded,
+                    essentials = state.essentials,
+                    onLoadApps = actions.onLoadApps,
+                    onSetAlwaysAllowed = actions.onSetAlwaysAllowed,
+                    onDiagnostics = { navController.navigate(DiagnosticsRoute) },
+                    hideNotifications = state.config.hideNotifications,
+                    onHideNotificationsChange = actions.onHideNotificationsChange,
+                    onOpenNotificationAccess = actions.onOpenNotificationAccess,
+                )
+            }
+            composable<DiagnosticsRoute> {
+                DiagnosticsScreen(
+                    report = Diagnostics.report(
+                        state,
+                        versionName,
+                        device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                        android = "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                    ),
+                    onBack = { navController.popBackStack() },
+                    onShare = actions.onShareDiagnostics,
+                )
+            }
+            composable<ProtectionRoute> {
+                ProtectionScreen(
+                    guarded = state.guardedLock,
+                    alwaysOn = state.web.alwaysOn,
+                    debugTools = state.debugTools,
+                    capture = state.capture,
+                    onBack = { navController.popBackStack() },
+                    onOpenVpnSettings = actions.onOpenVpnSettings,
+                    onCapture = actions.onCaptureScreen,
+                    onShareCapture = actions.onShareCapture,
+                    onClearCapture = actions.onClearCapture,
+                )
+            }
+            composable<WebsitesRoute> {
+                WebsitesScreen(
+                    status = state.web,
+                    webBlocking = state.config.webBlocking,
+                    strictDns = state.config.strictDns,
+                    recent = state.recentLookups,
+                    is24h = is24h,
+                    onBack = { navController.popBackStack() },
+                    onAction = { actions.handle(it) },
+                    onSetWebBlocking = actions.onSetWebBlocking,
+                    onSetStrictDns = actions.onSetStrictDns,
+                    onClearRecent = actions.onClearRecentLookups,
+                    provider = state.config.dnsProvider,
+                    onSetProvider = actions.onSetDnsProvider,
+                )
+            }
+        }
+    }
+}
+
+fun AppUiState.focusApps(): List<FocusApp> {
+    val allowed = session?.allowedApps.orEmpty().sortedBy { (labels[it] ?: it).lowercase() }
+    return (allowed + quickApps).distinct().map { FocusApp(it, labels[it] ?: it) }
+}
+
+fun AppActions.handle(action: WebAction) = when (action) {
+    WebAction.TURN_ON, WebAction.ALLOW -> onTurnOnWebBlocking()
+    WebAction.RETRY -> onRetryWebBlocking()
+    WebAction.PRIVATE_DNS -> onOpenPrivateDnsSettings()
+}
+
+private fun NavDestination.isTab(): Boolean = Tab.entries.any { tab -> hierarchy.any { it.hasRoute(tab.route::class) } }
+
+@Composable
+private fun BottomBar(navController: NavHostController, destination: NavDestination?) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Tab.entries.forEach { tab ->
+            val selected = destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
+            NavigationBarItem(
+                selected = selected,
+                onClick = { navController.openTab(tab) },
+                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                label = { Text(tab.label) },
+            )
+        }
+    }
+}
+
+private fun NavHostController.openTab(tab: Tab) {
+    navigate(tab.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}

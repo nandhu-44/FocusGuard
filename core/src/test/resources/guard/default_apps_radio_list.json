@@ -1,0 +1,41 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Browser app",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "Chrome",
+    "cls": "android.widget.RadioButton",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "text": "FocusGuard",
+    "cls": "android.widget.RadioButton",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Done",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

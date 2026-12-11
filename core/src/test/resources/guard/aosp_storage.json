@@ -1,0 +1,47 @@
+{
+ "expect": "APP_INFO",
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Storage",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "FocusGuard",
+    "id": "com.android.settings:id/entity_header_title",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "App size",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "20.4 MB",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Clear storage",
+    "id": "com.android.settings:id/button1",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Clear cache",
+    "id": "com.android.settings:id/button2",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

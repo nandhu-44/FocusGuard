@@ -1,0 +1,28 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.google.android.permissioncontroller",
+  "cls": "com.android.permissioncontroller.permission.ui.GrantPermissionsActivity",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "Allow FocusGuard to send you notifications?",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Allow",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Don't allow",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

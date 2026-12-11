@@ -1,0 +1,72 @@
+{
+ "expect": "ACCESSIBILITY",
+ "uninstallFlow": false,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.SubSettings",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "id": "com.android.settings:id/action_bar",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Use FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "id": "android:id/switch_widget",
+    "cls": "android.widget.Switch",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "cls": "android.widget.LinearLayout",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard shortcut",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Off",
+    "id": "android:id/summary",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "id": "android:id/switch_widget",
+    "cls": "android.widget.Switch",
+    "clickable": true
+   },
+   {
+    "depth": 5,
+    "text": "About FocusGuard",
+    "id": "android:id/title",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard's own uninstall and settings screens. Nothing leaves your phone.",
+    "id": "com.android.settings:id/footer_title",
+    "cls": "android.widget.TextView"
+   }
+  ]
+ }
+}

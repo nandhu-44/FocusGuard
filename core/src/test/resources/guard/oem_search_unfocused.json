@@ -1,0 +1,40 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "search inside Settings after the keyboard closes (Samsung, MIUI, ColorOS)",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.search.SearchActivity",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "focus",
+    "id": "com.android.settings:id/search_src_text",
+    "cls": "android.widget.EditText",
+    "editable": true
+   },
+   {
+    "depth": 6,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Apps",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Clear history",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

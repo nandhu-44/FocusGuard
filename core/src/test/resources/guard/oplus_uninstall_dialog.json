@@ -1,0 +1,33 @@
+{
+ "expect": "UNINSTALL",
+ "uninstallFlow": true,
+ "note": "OnePlus, Oppo and Realme installer",
+ "snapshot": {
+  "pkg": "com.oplus.packageinstaller",
+  "cls": "android.app.AlertDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 3,
+    "text": "Uninstall this app?",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,33 @@
+{
+ "expect": "UNINSTALL",
+ "uninstallFlow": true,
+ "note": "",
+ "snapshot": {
+  "pkg": "com.miui.packageinstaller",
+  "cls": "com.miui.packageInstaller.ui.DeleteActivity",
+  "nodes": [
+   {
+    "depth": 4,
+    "text": "Uninstall FocusGuard?",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 4,
+    "text": "This app and its data will be removed.",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Uninstall",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}
