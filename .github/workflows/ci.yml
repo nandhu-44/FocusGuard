@@ -65,14 +65,14 @@ jobs:
         if: inputs.apks
         run: ./gradlew :app:recordRoborazziDebug --console=plain
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: inputs.apks
         with:
           name: focusguard-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure() || inputs.apks
         with:
           name: focusguard-reports
