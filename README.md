@@ -8,6 +8,8 @@
 
 <p align="center"><b>Android-only · Native Kotlin · 100% on-device · Source-available</b></p>
 
+<p align="center"><a href="https://nandhu-44.github.io/FocusGuard/">Website</a> · <a href="https://nandhu-44.github.io/FocusGuard/start.html">Get started</a> · <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a></p>
+
 ## Features
 
 - **Block lists:** 50 curated services (every app variant plus its websites) or any installed app, active always, on a weekly schedule, or with daily limits on time, opens, and allowed hours.
@@ -35,6 +37,8 @@ Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44
 
 On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
 
+The [Get started guide](https://nandhu-44.github.io/FocusGuard/start.html) covers each setup step, keeping FocusGuard running on Samsung, Xiaomi, OnePlus and other phones, and verifying your download.
+
 ## Build
 
 You need JDK 21 and an Android SDK with `platforms;android-36`.
@@ -47,7 +51,7 @@ The APK is written to `app/build/outputs/apk/debug/`. `core/` holds the pure Kot
 
 ## Docs
 
-[Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://nandhu-44.github.io/FocusGuard/) · [Guide](https://nandhu-44.github.io/FocusGuard/guide.html) · [FAQ](https://nandhu-44.github.io/FocusGuard/faq.html) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## License
 
