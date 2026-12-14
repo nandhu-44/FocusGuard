@@ -69,7 +69,7 @@ data class FocusPrefs(
             config.blocklists.filter { it.enabled && it.hasWebsiteRules }.mapTo(LinkedHashSet()) { it.id }
         } else {
             val chosen = listIds
-            config.blocklists.filter { !it.isEmpty && (chosen == null || it.id in chosen) }.mapTo(LinkedHashSet()) { it.id }
+            config.blocklists.filter { !it.isEmpty && (if (chosen == null) it.enabled else it.id in chosen) }.mapTo(LinkedHashSet()) { it.id }
         }
 
     fun canStart(config: Config): Boolean = allowOnly || sessionLists(config).isNotEmpty()

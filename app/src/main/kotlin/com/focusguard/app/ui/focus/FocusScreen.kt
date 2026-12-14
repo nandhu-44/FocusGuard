@@ -440,6 +440,9 @@ private fun SessionSetup(
                     Column(Modifier.weight(1f)) {
                         Text(list.name, style = MaterialTheme.typography.bodyLarge)
                         Text(list.targetsSummary(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (!list.enabled) {
+                            Text("Paused now. Ticking it blocks it for this session only.", style = MaterialTheme.typography.bodySmall, color = LocalExtraColors.current.warn)
+                        }
                     }
                 }
             }

@@ -70,6 +70,16 @@ class FocusFlowTest {
         assertEquals("Essay", goal)
     }
 
+    @Test fun aSessionLeavesPausedListsOutUnlessTicked() {
+        var started: FocusPrefs? = null
+        val paused = Blocklist("x", "Old exam", services = setOf("tiktok"), enabled = false)
+        val withPaused = config.copy(blocklists = lists + paused)
+        focus(AppUiState(withPaused, health = healthy), AppActions(onStartFocus = { p, _ -> started = p }))
+        compose.onNodeWithText("Paused now. Ticking it blocks it for this session only.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start 45 min session").performScrollTo().performClick()
+        assertEquals(setOf("d", "g"), started!!.sessionLists(withPaused))
+    }
+
     @Test fun aSessionNeedsAListUnlessItAllowsOnlyChosenApps() {
         focus(AppUiState(config.copy(focus = FocusPrefs(listIds = emptySet())), health = healthy), AppActions())
         compose.onNodeWithText("Start 45 min session").performScrollTo().assertIsNotEnabled()

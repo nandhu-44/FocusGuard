@@ -2,6 +2,11 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## Unreleased
+
+#### Fixes
+- **Paused lists stay paused:** starting a lock or a "Block my lists" focus session no longer switches on, or blocks, lists you paused. A paused list is only included if you tick it, and both screens say what that will do.
+
 ## v1.2.0: Uninstall shield
 
 _Released 2026-12-14_

@@ -375,7 +375,7 @@ fun LockSetupScreen(
     val zone = ZoneId.systemDefault()
     val is24h = LocalIs24Hour.current
     val candidates = lists.filter { !it.isEmpty }
-    var chosen by rememberSaveable { mutableStateOf(preselected.ifEmpty { candidates.mapTo(LinkedHashSet()) { it.id } }.toList()) }
+    var chosen by rememberSaveable { mutableStateOf(preselected.ifEmpty { candidates.filter { it.enabled }.mapTo(LinkedHashSet()) { it.id } }.toList()) }
     var end by rememberSaveable { mutableStateOf(EndChoice.DAY) }
     var picked by rememberSaveable { mutableLongStateOf(0L) }
     var cooldown by rememberSaveable { mutableIntStateOf(Lock.DEFAULT_COOLDOWN_HOURS) }

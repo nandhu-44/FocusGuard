@@ -34,4 +34,19 @@ class SessionTest {
         assertEquals(Window(Long.MIN_VALUE, 30 * minute), s.window)
         assertEquals(RuntimeState.CURRENT_SCHEMA, RuntimeState().schemaVersion)
     }
+
+    @Test fun blockMyListsLeavesPausedListsOutUnlessTheyAreTicked() {
+        val config = Config(
+            blocklists = listOf(
+                Blocklist("on", "Distractions", services = setOf("instagram")),
+                Blocklist("off", "Old exam", services = setOf("tiktok"), enabled = false),
+                Blocklist("empty", "Empty"),
+            ),
+        )
+        assertEquals(setOf("on"), FocusPrefs().sessionLists(config))
+        assertEquals(setOf("on", "off"), FocusPrefs(listIds = setOf("on", "off")).sessionLists(config))
+        val onlyPaused = config.copy(blocklists = config.blocklists.filter { it.id != "on" })
+        assertFalse(FocusPrefs().canStart(onlyPaused))
+        assertTrue(FocusPrefs(listIds = setOf("off")).canStart(onlyPaused))
+    }
 }

@@ -91,6 +91,17 @@ class LockFlowTest {
         assertTrue(created.guard)
     }
 
+    @Test fun aNewLockLeavesPausedListsUntickedAndOff() {
+        var draft: LockDraft? = null
+        val paused = Blocklist("x", "Old exam", services = setOf("tiktok"), enabled = false)
+        show(AppUiState(config.copy(blocklists = config.blocklists + paused), health = healthy, now = now), AppActions(onCreateLock = { draft = it }), Tab.BLOCKS)
+        compose.onNodeWithText("Lock lists").performClick()
+        compose.onNodeWithText("Paused now. Locking turns it on.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start lock").performScrollTo().performClick()
+        compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        assertEquals(setOf("d"), draft!!.listIds)
+    }
+
     @Test fun protectionCanBeTurnedOffForALock() {
         var draft: LockDraft? = null
         show(AppUiState(config, health = healthy, now = now), AppActions(onCreateLock = { draft = it }), Tab.BLOCKS)
