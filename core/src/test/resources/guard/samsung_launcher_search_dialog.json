@@ -1,0 +1,37 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "Launcher dialog containing an editable search box must be allowed",
+ "snapshot": {
+  "pkg": "com.sec.android.app.launcher",
+  "cls": "android.app.AlertDialog",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.EditText",
+    "editable": true,
+    "focused": true
+   },
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 6,
+    "text": "Cancel",
+    "id": "android:id/button2",
+    "cls": "android.widget.Button",
+    "clickable": true
+   },
+   {
+    "depth": 6,
+    "text": "Search",
+    "id": "android:id/button1",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

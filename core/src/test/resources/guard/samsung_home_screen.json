@@ -1,0 +1,29 @@
+{
+ "expect": null,
+ "uninstallFlow": false,
+ "note": "Samsung One UI Home screen with app icons must never be blocked",
+ "snapshot": {
+  "pkg": "com.sec.android.app.launcher",
+  "cls": "com.sec.android.app.launcher.activities.LauncherActivity",
+  "nodes": [
+   {
+    "depth": 4,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 4,
+    "text": "Camera",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   },
+   {
+    "depth": 4,
+    "text": "Phone",
+    "cls": "android.widget.TextView",
+    "clickable": true
+   }
+  ]
+ }
+}

@@ -40,6 +40,7 @@ fun GuardSurface.guardText(): String = when (this) {
     GuardSurface.UNINSTALL -> "Uninstalling FocusGuard is paused until your lock ends."
     GuardSurface.APP_INFO -> "FocusGuard's App info is paused until your lock ends, so it can't be stopped or cleared."
     GuardSurface.ACCESSIBILITY -> "Turning off FocusGuard's blocker is paused until your lock ends."
+    GuardSurface.DEVICE_ADMIN -> "Turning off FocusGuard's uninstall shield is paused until your lock ends."
 }
 
 @Composable

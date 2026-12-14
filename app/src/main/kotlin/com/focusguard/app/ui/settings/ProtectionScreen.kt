@@ -59,6 +59,9 @@ fun ProtectionScreen(
     onCapture: () -> Unit,
     onShareCapture: () -> Unit,
     onClearCapture: () -> Unit,
+    deviceAdmin: Boolean = false,
+    onEnableDeviceAdmin: () -> Unit = {},
+    onDisableDeviceAdmin: () -> Unit = {},
 ) {
     val now = rememberNow()
     val is24h = LocalIs24Hour.current
@@ -95,11 +98,12 @@ fun ProtectionScreen(
             }
             SectionCard(
                 title = "Paused while a protected lock runs",
-                subtitle = "FocusGuard only looks at Settings and installer screens, and only then. It knows its own screens by its name and description, in any language.",
+                subtitle = "FocusGuard only looks at Settings, launcher dialogs and installer screens, and only then. It knows its own screens by its name and description, in any language.",
             ) {
                 PromiseRow(Icons.Outlined.DeleteForever, "Uninstalling FocusGuard")
                 PromiseRow(Icons.Outlined.Info, "FocusGuard's App info, where it could be force stopped or cleared")
                 PromiseRow(Icons.Outlined.ToggleOff, "Turning off FocusGuard in Accessibility")
+                PromiseRow(Icons.Outlined.AdminPanelSettings, "Turning off FocusGuard's uninstall shield")
             }
             SectionCard(title = "Never paused") {
                 PromiseRow(Icons.Outlined.Search, "Settings search and every other setting")
@@ -107,6 +111,24 @@ fun ProtectionScreen(
                 PromiseRow(Icons.Outlined.Security, "Permission and VPN prompts")
                 PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages and camera")
                 PromiseRow(Icons.Outlined.RestartAlt, "If anything ever goes wrong, restarting in safe mode turns FocusGuard off.")
+            }
+            SectionCard(
+                title = "Uninstall shield (Device Admin)",
+                subtitle = "Blocks uninstalling FocusGuard from the home screen, App info and installer while a lock runs. Uses no wipe, lock-screen or password permissions, and turns off automatically when your lock ends.",
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Status", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    StatusPill(if (deviceAdmin) "On" else "Off")
+                }
+                when {
+                    !deviceAdmin -> Button(onClick = onEnableDeviceAdmin, modifier = Modifier.fillMaxWidth()) { Text("Turn on uninstall shield") }
+                    guarded == null -> OutlinedButton(onClick = onDisableDeviceAdmin, modifier = Modifier.fillMaxWidth()) { Text("Turn off") }
+                    else -> Text(
+                        "Stays on while your protected lock runs. It turns off automatically when the lock ends or via the emergency exit.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             SectionCard(
                 title = "Always-on VPN",

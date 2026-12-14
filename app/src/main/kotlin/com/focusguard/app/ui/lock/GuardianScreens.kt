@@ -243,8 +243,10 @@ fun IntegrityEvent.describe(): String = when (kind) {
     IntegrityKind.GUARD_BLOCKED -> when (detail) {
         "UNINSTALL" -> "FocusGuard's uninstall screen was paused during a lock"
         "ACCESSIBILITY" -> "FocusGuard's accessibility page was paused during a lock"
+        "DEVICE_ADMIN" -> "FocusGuard's uninstall shield screen was paused during a lock"
         else -> "FocusGuard's App info was paused during a lock"
     }
+    IntegrityKind.ADMIN_DISABLED -> "The uninstall shield was turned off during a lock"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

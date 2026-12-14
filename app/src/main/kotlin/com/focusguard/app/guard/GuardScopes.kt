@@ -16,7 +16,8 @@ object GuardScopes {
             safely(handler, Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, own)),
             safely(handler, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)),
         )
-        return GuardScope.DEFAULT.with(settings, installers)
+        val launchers = listOfNotNull(safely(handler, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)))
+        return GuardScope.DEFAULT.with(settings, installers, launchers)
     }
 
     fun handlerOf(pm: PackageManager): (Intent) -> String? = { intent -> resolve(pm, intent)?.activityInfo?.packageName }

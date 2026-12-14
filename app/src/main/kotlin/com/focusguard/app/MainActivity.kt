@@ -23,10 +23,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.focusguard.app.focus.FocusNotifications
 import com.focusguard.app.guard.CaptureJson
 import com.focusguard.app.guard.CaptureState
+import com.focusguard.app.guard.DeviceAdmin
 import com.focusguard.app.system.Health
 import com.focusguard.app.system.attempt
 import com.focusguard.app.ui.AppActions
@@ -61,6 +63,10 @@ class MainActivity : ComponentActivity() {
 
     private val directUninstall = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         graph.examController.onDirectResult(result.resultCode)
+    }
+
+    private val deviceAdminConsent = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.refresh()
     }
 
     private var jump by mutableStateOf<Jump?>(null)
@@ -118,6 +124,8 @@ class MainActivity : ComponentActivity() {
             onSetDnsProvider = { provider ->
                 viewModel.setDnsProvider(provider) { if (provider.filters) askForWebPermissions() }
             },
+            onEnableDeviceAdmin = ::enableDeviceAdmin,
+            onDisableDeviceAdmin = ::disableDeviceAdmin,
         )
         jump = jumpFrom(intent)
         if (savedInstanceState == null) handleUninstall(intent)
@@ -245,8 +253,31 @@ class MainActivity : ComponentActivity() {
         attempt { startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
+    private fun enableDeviceAdmin() {
+        attempt { deviceAdminConsent.launch(DeviceAdmin.activateIntent(this)) }
+    }
+
+    private fun disableDeviceAdmin() {
+        lifecycleScope.launch {
+            deactivateAdminIfActive()
+            viewModel.refresh()
+        }
+    }
+
     private fun openUninstall() {
-        attempt { startActivity(Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())) }
+        lifecycleScope.launch {
+            deactivateAdminIfActive()
+            attempt { startActivity(Intent(Intent.ACTION_DELETE, "package:$packageName".toUri())) }
+        }
+    }
+
+    private suspend fun deactivateAdminIfActive() {
+        if (!DeviceAdmin.isActive(this)) return
+        DeviceAdmin.deactivate(this)
+        repeat(10) {
+            if (!DeviceAdmin.isActive(this)) return
+            delay(50)
+        }
     }
 
     companion object {

@@ -236,7 +236,7 @@ class LockFlowTest {
         compose.onNodeWithText("Lock options").performClick()
         compose.onNodeWithText("Go home").performScrollTo().performClick()
         assertEquals(Triple(1, 1, 1), Triple(home, asked, locks))
-        assertEquals(3, GuardSurface.entries.map { it.guardText() }.toSet().size)
+        assertEquals(GuardSurface.entries.size, GuardSurface.entries.map { it.guardText() }.toSet().size)
     }
 
     @Test fun aRunningLockOffersTheGuardianAndTheEmergencyExit() {

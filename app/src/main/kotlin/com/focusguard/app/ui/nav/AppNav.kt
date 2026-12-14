@@ -299,6 +299,8 @@ fun MainScaffold(
                         actions.onCreateLock(draft)
                         navController.popBackStack()
                     },
+                    deviceAdmin = state.health.deviceAdmin,
+                    onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
                 )
             }
             composable<PairingRoute> {
@@ -377,6 +379,9 @@ fun MainScaffold(
                     onCapture = actions.onCaptureScreen,
                     onShareCapture = actions.onShareCapture,
                     onClearCapture = actions.onClearCapture,
+                    deviceAdmin = state.health.deviceAdmin,
+                    onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
+                    onDisableDeviceAdmin = actions.onDisableDeviceAdmin,
                 )
             }
             composable<WebsitesRoute> {

@@ -77,9 +77,10 @@ class GuardController(
     private val token = Any()
 
     fun onWindow(pkg: String, cls: String?) {
+        if (pkg == SYSTEM_UI) return
         handler.removeCallbacksAndMessages(token)
         session.onWindow(pkg, cls, uptime())
-        if (!scope.watches(pkg)) return
+        if (!scope.watches(pkg, cls)) return
         if (capture?.waiting() == true) {
             handler.postAtTime({ captureNow(pkg, cls) }, token, uptime() + CAPTURE_DELAY_MS)
             return
@@ -116,7 +117,8 @@ class GuardController(
     }
 
     companion object {
-        val RETRIES_MS = listOf(150L, 600L)
+        private const val SYSTEM_UI = "com.android.systemui"
+        val RETRIES_MS = listOf(0L, 150L, 500L)
         const val CAPTURE_DELAY_MS = 900L
     }
 }

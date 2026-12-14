@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.enforce.BlockerService
+import com.focusguard.app.guard.DeviceAdmin
 import com.focusguard.app.notify.NotificationHider
 
 data class HealthState(
@@ -17,6 +18,7 @@ data class HealthState(
     val legacyInstalled: Boolean = false,
     val notificationAccess: Boolean = false,
     val notificationListening: Boolean = false,
+    val deviceAdmin: Boolean = false,
 ) {
     val protecting: Boolean get() = accessibilityEnabled && serviceRunning
     val needsRestart: Boolean get() = accessibilityEnabled && !serviceRunning
@@ -47,6 +49,7 @@ object Health {
         legacyInstalled = installed.isInstalled(LEGACY_PACKAGE),
         notificationAccess = notificationAccess(context),
         notificationListening = NotificationHider.listening.value,
+        deviceAdmin = DeviceAdmin.isActive(context),
     )
 
     fun notificationAccess(context: Context): Boolean = try {

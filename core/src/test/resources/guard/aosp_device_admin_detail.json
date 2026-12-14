@@ -1,0 +1,27 @@
+{
+ "expect": "DEVICE_ADMIN",
+ "uninstallFlow": false,
+ "note": "Device admin detail screen showing FocusGuard admin description",
+ "snapshot": {
+  "pkg": "com.android.settings",
+  "cls": "com.android.settings.DeviceAdminAdd",
+  "nodes": [
+   {
+    "depth": 3,
+    "text": "FocusGuard",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 4,
+    "text": "Prevents FocusGuard from being uninstalled while a protected lock is running, including from the home screen. FocusGuard turns this off automatically when your lock ends.",
+    "cls": "android.widget.TextView"
+   },
+   {
+    "depth": 5,
+    "text": "Deactivate this device admin app",
+    "cls": "android.widget.Button",
+    "clickable": true
+   }
+  ]
+ }
+}

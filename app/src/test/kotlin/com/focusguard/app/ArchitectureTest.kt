@@ -13,10 +13,14 @@ class ArchitectureTest {
 
     private fun attribute(xml: String, name: String): String? = Regex("$name=\"([^\"]*)\"").find(xml)?.groupValues?.get(1)
 
-    @Test fun noDeviceAdminOrDeviceOwner() {
-        listOf("BIND_DEVICE_ADMIN", "DeviceAdminReceiver", "android.app.device_admin", "DEVICE_ADMIN_ENABLED")
-            .forEach { assertFalse(manifest.contains(it), "manifest must not contain $it") }
-        assertTrue(sources.none { it.readText().contains("DevicePolicyManager") })
+    @Test fun deviceAdminHasZeroInvasivePoliciesAndNoDeviceOwner() {
+        val adminXml = File("src/main/res/xml/device_admin.xml").readText()
+        assertTrue(adminXml.contains("<uses-policies />") || adminXml.contains("<uses-policies/>"))
+        listOf("wipe-data", "force-lock", "limit-password", "reset-password", "disable-camera", "encrypted-storage", "watch-login", "expire-password", "disable-keyguard-features")
+            .forEach { assertFalse(adminXml.contains(it), "device_admin.xml must not request $it") }
+        val forbidden = listOf("addUserRestriction", "DISALLOW_SAFE_BOOT", "DISALLOW_FACTORY_RESET", "DISALLOW_APPS_CONTROL", "wipeData", "lockNow", "resetPassword", "setPasswordQuality", "setCameraDisabled", "isDeviceOwnerApp")
+        assertTrue(sources.none { src -> forbidden.any { src.readText().contains(it) } })
+        assertTrue(sources.single { it.name == "LockController.kt" }.readText().contains("releaseAdmin()"))
     }
 
     @Test fun nothingShowsOverTheLockScreen() {
@@ -40,6 +44,7 @@ class ArchitectureTest {
                     "android.permission.BIND_ACCESSIBILITY_SERVICE",
                     "android.permission.BIND_VPN_SERVICE",
                     "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
+                    "android.permission.BIND_DEVICE_ADMIN",
                 ),
                 "$name is exported without a system-only permission",
             )
@@ -64,7 +69,7 @@ class ArchitectureTest {
         val offenders = sources.filter { "/guard/" !in it.path.replace('\\', '/') && it.readText().contains("FLAG_REPORT_VIEW_IDS") }
         assertTrue(offenders.isEmpty(), "view ids requested outside guard/: ${offenders.map { it.name }}")
         val guard = sources.filter { "/guard/" in it.path.replace('\\', '/') }.joinToString("\n") { it.readText() }
-        assertTrue(guard.contains("scope.watches(pkg)") && guard.contains("if (!armed()) return"))
+        assertTrue(guard.contains("scope.watches(pkg, cls)") && guard.contains("if (!armed()) return"))
     }
 
     @Test fun releaseBuildsAreShrunkAndNeverDebuggable() {

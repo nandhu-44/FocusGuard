@@ -219,6 +219,7 @@ class BlockerService : AccessibilityService(), EnforcementHost {
     private fun guardIdentity(): GuardIdentity = GuardIdentity(
         label = applicationInfo.loadLabel(packageManager).toString(),
         description = getString(R.string.accessibility_description),
+        adminDescription = getString(R.string.device_admin_description),
     )
 
     private fun guardArmed(): Boolean = graph.runtime.value?.let { LockMachine.guarded(it, graph.now()) != null } == true

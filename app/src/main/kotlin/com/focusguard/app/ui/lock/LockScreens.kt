@@ -366,6 +366,8 @@ fun LockSetupScreen(
     hasGuardian: Boolean,
     onBack: () -> Unit,
     onCreate: (LockDraft) -> Unit,
+    deviceAdmin: Boolean = true,
+    onEnableDeviceAdmin: () -> Unit = {},
 ) {
     val now = rememberNow()
     val clock = LocalClock.current
@@ -461,6 +463,14 @@ fun LockSetupScreen(
                     Switch(checked = strict, onCheckedChange = { strict = it })
                 }
                 ProtectRow(guard) { guard = it }
+                if (guard && !deviceAdmin) {
+                    Text(
+                        "For home-screen uninstall protection too, turn on the uninstall shield. It turns off automatically when the lock ends.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = onEnableDeviceAdmin) { Text("Turn on uninstall shield") }
+                }
             }
             Button(onClick = { confirm = true }, enabled = ready, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start lock") }
             Spacer(Modifier.height(8.dp))

@@ -140,4 +140,6 @@ class AppActions(
     val onHideNotificationsChange: (Boolean) -> Unit = {},
     val onOpenNotificationAccess: () -> Unit = {},
     val onSetDnsProvider: (DnsProvider) -> Unit = {},
+    val onEnableDeviceAdmin: () -> Unit = {},
+    val onDisableDeviceAdmin: () -> Unit = {},
 )

@@ -21,6 +21,7 @@ class GuardClassifierTest {
         label = "FocusGuard",
         description = "FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. " +
             "While a lock you started is running, it also watches FocusGuard's own uninstall and settings screens. Nothing leaves your phone.",
+        adminDescription = "Prevents FocusGuard from being uninstalled while a protected lock is running, including from the home screen. FocusGuard turns this off automatically when your lock ends.",
     )
     private val fixtures = File(javaClass.classLoader.getResource("guard")!!.toURI()).listFiles()!!.filter { it.extension == "json" }.sortedBy { it.name }
 
@@ -134,5 +135,35 @@ class GuardClassifierTest {
         assertEquals(guarded, LockMachine.guarded(RuntimeState(locks = listOf(plain, guarded)), t0))
         assertEquals(open, LockMachine.guarded(RuntimeState(locks = listOf(guarded, open)), t0))
         assertNull(LockMachine.guarded(RuntimeState(locks = listOf(guarded)), t0 + 2 * Lock.HOUR_MS))
+    }
+
+    @Test fun launcherDialogsWatchOnlyUninstallConfirmationsNeverTheHomeScreen() {
+        val samsung = "com.sec.android.app.launcher"
+        assertFalse(GuardScope.DEFAULT.watches(samsung, "com.sec.android.app.launcher.activities.LauncherActivity"))
+        assertTrue(GuardScope.DEFAULT.watches(samsung, "android.app.AlertDialog"))
+        assertFalse(GuardScope.DEFAULT.watches(samsung))
+        val customLauncher = "com.teslacoilsw.launcher"
+        assertFalse(GuardScope.DEFAULT.watches(customLauncher, "android.app.AlertDialog"))
+        val scope = GuardScope.DEFAULT.with(launchers = listOf(customLauncher, "com.android.settings", "com.android.systemui"))
+        assertTrue(scope.isLauncher(customLauncher))
+        assertFalse(scope.isLauncher("com.android.settings"))
+        assertFalse(scope.watches("com.android.systemui", "android.app.AlertDialog"))
+        val dialog = fixture("samsung_launcher_uninstall_dialog").snapshot.copy(pkg = customLauncher)
+        assertEquals(GuardSurface.UNINSTALL, GuardClassifier.classify(dialog, identity, false, scope))
+        assertNull(GuardClassifier.classify(dialog.copy(cls = "com.teslacoilsw.launcher.NovaLauncher"), identity, false, scope))
+        val oneButton = dialog.copy(nodes = dialog.nodes.filterNot { it.text == "OK" })
+        assertNull(GuardClassifier.classify(oneButton, identity, false, scope))
+    }
+
+    @Test fun deviceAdminDetailNeedsFullDescriptionAndSamsungHeaderIdMatchesAppInfo() {
+        val admin = fixture("aosp_device_admin_detail").snapshot
+        assertEquals(GuardSurface.DEVICE_ADMIN, GuardClassifier.classify(admin, identity, false))
+        val withRow = admin.copy(nodes = admin.nodes + SnapNode(text = "FocusGuard", clickable = true))
+        assertNull(GuardClassifier.classify(withRow, identity, false))
+        val shortAdmin = identity.copy(adminDescription = "Prevents uninstall")
+        assertNull(GuardClassifier.classify(admin.copy(nodes = admin.nodes + SnapNode(text = "Prevents uninstall")), shortAdmin, false))
+        val secInfo = fixture("samsung_app_info_sec_id").snapshot
+        assertEquals(GuardSurface.APP_INFO, GuardClassifier.classify(secInfo, identity, false))
+        assertNull(GuardClassifier.classify(secInfo.copy(nodes = secInfo.nodes.map { if (it.text == "FocusGuard") it.copy(text = "Instagram") else it }), identity, false))
     }
 }

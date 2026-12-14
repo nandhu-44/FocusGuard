@@ -69,6 +69,7 @@ enum class IntegrityKind {
     EXAM_STARTED,
     APP_REINSTALLED,
     GUARD_BLOCKED,
+    ADMIN_DISABLED,
 }
 
 @Serializable

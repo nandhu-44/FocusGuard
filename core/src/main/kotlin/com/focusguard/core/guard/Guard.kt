@@ -23,9 +23,9 @@ data class ScreenSnapshot(
 )
 
 @Serializable
-enum class GuardSurface { UNINSTALL, APP_INFO, ACCESSIBILITY }
+enum class GuardSurface { UNINSTALL, APP_INFO, ACCESSIBILITY, DEVICE_ADMIN }
 
-data class GuardIdentity(val label: String, val description: String)
+data class GuardIdentity(val label: String, val description: String, val adminDescription: String = "")
 
 object GuardTargets {
     val SETTINGS = setOf("com.android.settings", "com.samsung.accessibility", "com.miui.securitycenter", "com.coloros.safecenter")
@@ -37,6 +37,18 @@ object GuardTargets {
         "com.oplus.packageinstaller",
         "com.coloros.packageinstaller",
         "com.vivo.appinstaller",
+    )
+    val LAUNCHERS = setOf(
+        "com.sec.android.app.launcher",
+        "com.miui.home",
+        "com.mi.android.globallauncher",
+        "com.android.launcher",
+        "com.android.launcher3",
+        "com.oplus.launcher",
+        "com.oppo.launcher",
+        "com.oneplus.launcher",
+        "com.bbk.launcher2",
+        "com.google.android.apps.nexuslauncher",
     )
     val NEVER = setOf(
         "com.google.android.settings.intelligence",
@@ -50,15 +62,29 @@ object GuardTargets {
     fun watches(pkg: String): Boolean = GuardScope.DEFAULT.watches(pkg)
 }
 
-data class GuardScope(val settings: Set<String> = GuardTargets.SETTINGS, val installers: Set<String> = GuardTargets.INSTALLERS) {
+data class GuardScope(
+    val settings: Set<String> = GuardTargets.SETTINGS,
+    val installers: Set<String> = GuardTargets.INSTALLERS,
+    val launchers: Set<String> = GuardTargets.LAUNCHERS,
+) {
     fun watches(pkg: String): Boolean = pkg !in GuardTargets.NEVER && (pkg in settings || pkg in installers)
+
+    fun watches(pkg: String, cls: String?): Boolean = watches(pkg) || (isLauncher(pkg) && cls != null && isDialogClass(cls))
 
     fun isInstaller(pkg: String): Boolean = pkg !in GuardTargets.NEVER && pkg in installers
 
-    fun with(settings: Collection<String> = emptyList(), installers: Collection<String> = emptyList()): GuardScope {
+    fun isLauncher(pkg: String): Boolean = pkg !in GuardTargets.NEVER && pkg in launchers
+
+    fun with(
+        settings: Collection<String> = emptyList(),
+        installers: Collection<String> = emptyList(),
+        launchers: Collection<String> = emptyList(),
+    ): GuardScope {
         val extraSettings = settings.filter(::usable)
         val allSettings = this.settings + extraSettings
-        return GuardScope(allSettings, this.installers + installers.filter { usable(it) && it !in allSettings })
+        val allInstallers = this.installers + installers.filter { usable(it) && it !in allSettings }
+        val allLaunchers = this.launchers + launchers.filter { usable(it) && it !in allSettings && it !in allInstallers }
+        return GuardScope(allSettings, allInstallers, allLaunchers)
     }
 
     private fun usable(pkg: String): Boolean = pkg.isNotBlank() && pkg != SYSTEM_RESOLVER && pkg !in GuardTargets.NEVER
@@ -66,17 +92,23 @@ data class GuardScope(val settings: Set<String> = GuardTargets.SETTINGS, val ins
     companion object {
         private const val SYSTEM_RESOLVER = "android"
         val DEFAULT = GuardScope()
+
+        fun isDialogClass(cls: String): Boolean {
+            val simple = cls.substringAfterLast('.').lowercase()
+            return "dialog" in simple || "uninstall" in simple || "delete" in simple
+        }
     }
 }
 
 object GuardClassifier {
     private const val MIN_DESCRIPTION = 24
     private const val MIN_BUTTONS = 2
-    private const val HEADER_TITLE = ":id/entity_header_title"
+    private val HEADER_TITLES = setOf(":id/entity_header_title", ":id/sec_app_info_title", ":id/app_name", ":id/am_app_name")
+    private val DIALOG_BUTTON_IDS = setOf(":id/button1", ":id/button2", ":id/button3")
     private val WHITESPACE = Regex("\\s+")
 
     fun classify(snapshot: ScreenSnapshot, identity: GuardIdentity, uninstallFlow: Boolean, scope: GuardScope = GuardScope.DEFAULT): GuardSurface? {
-        if (!scope.watches(snapshot.pkg)) return null
+        if (!scope.watches(snapshot.pkg, snapshot.cls)) return null
         val nodes = snapshot.nodes
         if (nodes.any { it.editable }) return null
         val label = normalize(identity.label)
@@ -87,10 +119,18 @@ object GuardClassifier {
             val word = wordPattern(label)
             return if (uninstallFlow && nodes.any { it.isStatic() && word.containsMatchIn(normalize(it.text)) }) GuardSurface.UNINSTALL else null
         }
+        if (scope.isLauncher(snapshot.pkg)) {
+            if (namedRow) return null
+            val word = wordPattern(label)
+            val matches = nodes.any { it.isStatic() && word.containsMatchIn(normalize(it.text)) }
+            return if (matches && nodes.count { it.isButton() } >= MIN_BUTTONS) GuardSurface.UNINSTALL else null
+        }
         if (namedRow) return null
         val description = normalize(identity.description)
         if (description.length >= MIN_DESCRIPTION && nodes.any { it.isStatic() && normalize(it.text).contains(description) }) return GuardSurface.ACCESSIBILITY
-        if (nodes.any { it.id?.endsWith(HEADER_TITLE) == true && it.says(label) }) return GuardSurface.APP_INFO
+        val adminDescription = normalize(identity.adminDescription)
+        if (adminDescription.length >= MIN_DESCRIPTION && nodes.any { it.isStatic() && normalize(it.text).contains(adminDescription) }) return GuardSurface.DEVICE_ADMIN
+        if (nodes.any { node -> node.id != null && HEADER_TITLES.any { node.id.endsWith(it) } && node.says(label) }) return GuardSurface.APP_INFO
         if (namedStatic && nodes.count { it.isButton() } >= MIN_BUTTONS) return GuardSurface.APP_INFO
         return null
     }
@@ -103,8 +143,12 @@ object GuardClassifier {
 
     private fun SnapNode.says(value: String): Boolean = normalize(text) == value
 
-    private fun SnapNode.isButton(): Boolean =
-        clickable && !text.isNullOrBlank() && (cls == "android.widget.Button" || cls?.endsWith(".MaterialButton") == true)
+    private fun SnapNode.isButton(): Boolean = clickable && !text.isNullOrBlank() && (
+        cls == "android.widget.Button" ||
+            cls?.endsWith(".MaterialButton") == true ||
+            cls?.endsWith(".AppCompatButton") == true ||
+            (id != null && DIALOG_BUTTON_IDS.any { id.endsWith(it) })
+        )
 }
 
 class GuardSession(private val scope: GuardScope = GuardScope.DEFAULT) {

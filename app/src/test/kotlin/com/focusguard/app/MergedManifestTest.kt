@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import com.focusguard.app.enforce.BlockerService
 import com.focusguard.app.exam.UninstallResultReceiver
 import com.focusguard.app.focus.SessionAlarmReceiver
+import com.focusguard.app.guard.GuardAdminReceiver
 import com.focusguard.app.lock.LockAlarmReceiver
 import com.focusguard.app.notify.NotificationHider
 import com.focusguard.app.vpn.DnsVpnService
@@ -53,16 +54,20 @@ class MergedManifestTest {
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, service.foregroundServiceType)
     }
 
-    @Test fun receiversAreNotExported() {
+    @Test fun receiversAreNotExportedExceptSystemBoundAdmin() {
         val receivers = info().receivers.orEmpty().filter { it.name.startsWith("com.focusguard.app") }
+        val internal = receivers.filterNot { it.name == GuardAdminReceiver::class.java.name }
         assertEquals(
             setOf(
                 VpnAlarmReceiver::class.java.name, SystemEventReceiver::class.java.name, SessionAlarmReceiver::class.java.name,
                 LockAlarmReceiver::class.java.name, UninstallResultReceiver::class.java.name,
             ),
-            receivers.map { it.name }.toSet(),
+            internal.map { it.name }.toSet(),
         )
-        assertTrue(receivers.none { it.exported })
+        assertTrue(internal.none { it.exported })
+        val admin = receivers.single { it.name == GuardAdminReceiver::class.java.name }
+        assertTrue(admin.exported)
+        assertEquals("android.permission.BIND_DEVICE_ADMIN", admin.permission)
     }
 
     @Test fun notificationHidingIsBoundOnlyByTheSystem() {
@@ -74,6 +79,6 @@ class MergedManifestTest {
     @Test fun blockerServiceIsBoundOnlyByTheSystem() {
         val service = info().services.orEmpty().single { it.name == BlockerService::class.java.name }
         assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", service.permission)
-        assertTrue(info().receivers.orEmpty().none { it.permission == "android.permission.BIND_DEVICE_ADMIN" })
+        assertEquals(listOf(GuardAdminReceiver::class.java.name), info().receivers.orEmpty().filter { it.permission == "android.permission.BIND_DEVICE_ADMIN" }.map { it.name })
     }
 }

@@ -290,4 +290,41 @@ class LockControllerTest {
         service.followWall()
         assertTrue(service.anchor!!.wallMs >= first.anchor.wallMs)
     }
+
+    @Test fun releaseAdminFiresOnlyWhenTheLastGuardedLockEnds() = runBlocking {
+        var released = 0
+        val managed = LockController(
+            context, states, configs, PlainSealer(), scope,
+            now = { clock }, toWall = { it }, anchor = { null }, stopSession = {},
+            iterations = 1_000, ui = Dispatchers.Unconfined, wall = { wall ?: clock },
+            releaseAdmin = { released++ },
+        )
+        val (_, recovery) = pair()
+        managed.restore().join()
+        assertEquals(0, released)
+        managed.createLock(setOf("d"), null, clock + hour, 24, true, "plain", guard = false).join()
+        clock += hour
+        managed.onAlarm().join()
+        assertEquals(0, released)
+        managed.createLock(setOf("d"), null, clock + hour, 24, true, "g1", guard = true).join()
+        managed.createLock(setOf("d"), null, clock + 4 * hour, 24, true, "g2", guard = true).join()
+        clock += hour
+        managed.onAlarm().join()
+        assertEquals(0, released)
+        clock += 3 * hour
+        managed.onAlarm().join()
+        assertEquals(1, released)
+        managed.createLock(setOf("d"), null, clock + 25 * hour, 24, true, "g3", guard = true).join()
+        managed.requestEmergency("g3").join()
+        clock += 24 * hour
+        managed.useEmergency("g3").join()
+        assertEquals(2, released)
+        managed.createLock(setOf("d"), null, clock + 2 * hour, 24, true, "g4", guard = true).join()
+        clock += 3 * hour
+        managed.restore().join()
+        assertEquals(3, released)
+        managed.createLock(setOf("d"), null, clock + 2 * hour, 24, true, "g5", guard = true).join()
+        assertEquals(GuardianResult.Recovered, managed.withGuardian(recovery, GuardianAction.EndLock("g5")))
+        assertEquals(4, released)
+    }
 }

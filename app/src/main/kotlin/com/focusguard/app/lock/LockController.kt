@@ -76,6 +76,7 @@ class LockController(
     private val wall: () -> Long = System::currentTimeMillis,
     private val ready: suspend () -> Unit = {},
     private val settle: suspend () -> Unit = {},
+    private val releaseAdmin: () -> Unit = {},
 ) {
     private val mutex = Mutex()
 
@@ -115,13 +116,16 @@ class LockController(
     fun useEmergency(lockId: String): Job = scope.launch {
         ready()
         var stop = false
-        update { state ->
+        val before = stateStore.state.first()
+        val at = now()
+        val after = update { state ->
             val lock = state.locks.firstOrNull { it.id == lockId }
-            val next = LockMachine.useEmergency(state, lockId, now()) ?: return@update state
+            val next = LockMachine.useEmergency(state, lockId, at) ?: return@update state
             stop = lock?.sessionId != null && lock.sessionId == state.session?.id
             next
         }
         if (stop) stopSession()
+        maybeReleaseAdmin(before, after, at)
         afterChange()
     }
 
@@ -145,18 +149,19 @@ class LockController(
             }
             CodeCheck.RecoveryCode -> {
                 var stop = action == GuardianAction.StopSession
-                update { s ->
+                val after = update { s ->
                     if (LockMachine.sessionLock(s, at) != null) stop = true
                     LockMachine.recover(s, at)
                 }
                 if (stop) stopSession()
+                maybeReleaseAdmin(state, after, at)
                 afterChange()
                 GuardianResult.Recovered
             }
             is CodeCheck.TotpCode, CodeCheck.PinCode -> {
                 val step = (check as? CodeCheck.TotpCode)?.step
                 var stop = false
-                update { s ->
+                val after = update { s ->
                     val trusted = s.copy(attempts = Attempts(), partner = s.partner?.let { p -> step?.let { p.copy(lastStep = it) } ?: p })
                     when (action) {
                         is GuardianAction.EndLock -> {
@@ -175,6 +180,7 @@ class LockController(
                 }
                 if (action is GuardianAction.SaveConfig) configStore.update(action.transform)
                 if (stop) stopSession()
+                maybeReleaseAdmin(state, after, at)
                 afterChange()
                 GuardianResult.Done
             }
@@ -257,14 +263,23 @@ class LockController(
         val plain = ended.filter { it.id != examWithVault }
         if (plain.isNotEmpty()) LockNotifications.ended(context, plain.size)
         if (due.isNotEmpty()) LockNotifications.emergencyReady(context)
+        maybeReleaseAdmin(before, after, at)
         persistClock().join()
         afterChange()
     }
 
     fun restore(): Job = scope.launch {
         ready()
-        update { LockMachine.tidy(it, now()) }
+        val before = stateStore.state.first()
+        val at = now()
+        val after = update { LockMachine.tidy(it, at) }
+        maybeReleaseAdmin(before, after, at)
         afterChange()
+    }
+
+    private fun maybeReleaseAdmin(before: RuntimeState, after: RuntimeState, at: Long) {
+        val endedGuarded = before.locks.any { it.guard && after.locks.none { live -> live.id == it.id } }
+        if (endedGuarded && LockMachine.guarded(after, at) == null) releaseAdmin()
     }
 
     private suspend fun update(transform: (RuntimeState) -> RuntimeState): RuntimeState = stateStore.update(transform)

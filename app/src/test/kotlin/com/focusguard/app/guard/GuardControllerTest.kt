@@ -212,4 +212,30 @@ class GuardControllerTest {
         assertEquals(4, capped.nodes.size)
         assertTrue(capped.truncated)
     }
+
+    @Test fun launcherHomeIsIgnoredButUninstallDialogAndSystemUiToleranceWork() {
+        val samsung = "com.sec.android.app.launcher"
+        tree = screen(samsung, node("FocusGuard", clickable = true), node("Phone", clickable = true))
+        controller.onWindow(samsung, "com.sec.android.app.launcher.activities.LauncherActivity")
+        idle()
+        assertEquals(0, reads)
+        assertTrue(hits.isEmpty())
+        tree = screen(samsung, node("FocusGuard"), node("Do you want to uninstall this app?"), node("Cancel", cls = "android.widget.Button", clickable = true), node("OK", cls = "android.widget.Button", clickable = true))
+        controller.onWindow(samsung, "android.app.AlertDialog")
+        controller.onWindow("com.android.systemui", "android.widget.FrameLayout")
+        idle()
+        assertEquals(listOf(GuardSurface.UNINSTALL), hits)
+    }
+
+    @Test fun resolvedDefaultHomeLauncherJoinsScope() {
+        val scope = GuardScopes.forDevice("com.focusguard.app") { intent ->
+            when {
+                intent.hasCategory(Intent.CATEGORY_HOME) -> "com.custom.home"
+                else -> null
+            }
+        }
+        assertTrue(scope.isLauncher("com.custom.home"))
+        assertFalse(scope.watches("com.custom.home"))
+        assertTrue(scope.watches("com.custom.home", "android.app.AlertDialog"))
+    }
 }

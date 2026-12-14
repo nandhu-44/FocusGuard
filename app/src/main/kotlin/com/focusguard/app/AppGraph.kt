@@ -8,6 +8,7 @@ import com.focusguard.app.data.StateStore
 import com.focusguard.app.data.UsageLedger
 import com.focusguard.app.exam.ExamController
 import com.focusguard.app.focus.FocusController
+import com.focusguard.app.guard.DeviceAdmin
 import com.focusguard.app.guard.GuardCapture
 import com.focusguard.app.focus.FocusNotifications
 import com.focusguard.app.lock.FallbackSealer
@@ -89,6 +90,7 @@ class AppGraph(context: Context) {
         onChanged = { vpnController.sync() },
         ready = ::awaitClock,
         settle = { examController.settleIfEnded() },
+        releaseAdmin = { DeviceAdmin.deactivate(appContext) },
     )
     val vpnController = VpnController(
         appContext, policyRepository.domain, configStore, scope,

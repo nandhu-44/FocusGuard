@@ -3,6 +3,7 @@
     <string name="app_name">FocusGuard</string>
     <string name="accessibility_service_label">FocusGuard</string>
     <string name="accessibility_description">FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard\'s own uninstall and settings screens. Nothing leaves your phone.</string>
+    <string name="device_admin_description">Prevents FocusGuard from being uninstalled while a protected lock is running, including from the home screen. FocusGuard turns this off automatically when your lock ends.</string>
     <string name="notification_listener_label">FocusGuard notification hiding</string>
     <string name="vpn_session">FocusGuard website blocking</string>
     <string name="channel_status">Website blocking</string>
