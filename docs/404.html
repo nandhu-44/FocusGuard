@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <base href="/FocusGuard/">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page not found · FocusGuard</title>
+    <meta name="robots" content="noindex">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="icon" type="image/png" href="brand/icon.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="brand/icon.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap lost">
+      <img src="img/mascot_sleeping.webp" width="512" height="512" alt="FocusGuard's red panda, curled up asleep">
+      <h1>This page is taking a nap</h1>
+      <p>There's nothing at this address. The page may have moved, or the link may have a typo.</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="./">Go to the home page</a>
+        <a class="btn" href="start.html">Get started</a>
+        <a class="btn" href="guide.html">Read the guide</a>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav aria-label="Footer">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases">Releases</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">Source</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/security/policy">Security</a>
+        </nav>
+        <p>FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+    <script>
+      document.querySelector(".skip").href = location.pathname + location.search + "#main";
+    </script>
+  </body>
+</html>

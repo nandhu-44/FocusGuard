@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FAQ · FocusGuard</title>
+    <meta name="description" content="Answers about FocusGuard: privacy, Accessibility, the VPN key icon, Private DNS, other VPN apps, guardians and recovery, uninstalling, and platforms.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="canonical" href="https://nandhu-44.github.io/FocusGuard/faq.html">
+    <link rel="icon" type="image/png" href="brand/icon.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FocusGuard">
+    <meta property="og:title" content="FocusGuard FAQ">
+    <meta property="og:description" content="Answers about privacy, setup and using FocusGuard.">
+    <meta property="og:url" content="https://nandhu-44.github.io/FocusGuard/faq.html">
+    <meta property="og:image" content="https://nandhu-44.github.io/FocusGuard/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="brand/icon.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html" aria-current="page">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="page-head">
+        <h1>Questions and answers</h1>
+        <p>Quick answers about privacy, setup and everyday use.</p>
+      </div>
+
+      <div class="section">
+        <section class="faq-group measure" aria-labelledby="privacy">
+          <h2 id="privacy">Privacy</h2>
+          <details class="drawer" id="data">
+            <summary>Does FocusGuard send my data anywhere?</summary>
+            <div class="body">
+              <p>No. There's no account, no tracking and no server. Your lists, usage and settings stay on your phone.</p>
+              <p>When website blocking is on, lookups for sites you haven't blocked go to your network's DNS server, or to the family filter you chose, just as they would without FocusGuard.</p>
+            </div>
+          </details>
+          <details class="drawer" id="accessibility">
+            <summary>Why does FocusGuard use Accessibility?</summary>
+            <div class="body">
+              <p>To see which app is opening, so it can show the block screen at the right moment. While a protected lock runs, it also watches FocusGuard's own uninstall and settings screens, and nothing else. It doesn't read your messages or what you type, and nothing leaves your phone.</p>
+            </div>
+          </details>
+          <details class="drawer" id="vpn">
+            <summary>Why is there a key icon, or a VPN in my settings?</summary>
+            <div class="body">
+              <p>That's website blocking. It runs as a VPN on your phone that carries only DNS lookups, so FocusGuard can block sites in every browser and app. Nothing goes to a VPN server.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="faq-group measure" aria-labelledby="setup">
+          <h2 id="setup">Setup</h2>
+          <details class="drawer" id="greyed-out">
+            <summary>The Accessibility switch is greyed out</summary>
+            <div class="body">
+              <p>Android 13 and later hold back accessibility for apps installed from a file. Open FocusGuard's <strong>App info</strong>, tap <strong>⋮</strong> in the top corner, choose <strong>Allow restricted settings</strong>, then switch FocusGuard on in Accessibility again.</p>
+            </div>
+          </details>
+          <details class="drawer" id="private-dns">
+            <summary>Website blocking says Private DNS is in the way</summary>
+            <div class="body">
+              <p>Set Private DNS to <strong>Automatic</strong> or <strong>Off</strong> in <span class="path">Settings → Network &amp; internet → Private DNS</span>, and website blocking starts again on its own.</p>
+            </div>
+          </details>
+          <details class="drawer" id="other-vpn">
+            <summary>Can I use another VPN app at the same time?</summary>
+            <div class="body">
+              <p>Android runs one VPN at a time. While another VPN is on, website blocking pauses, and app blocking keeps working as usual.</p>
+            </div>
+          </details>
+          <details class="drawer" id="stops">
+            <summary>FocusGuard stops after a while on my phone</summary>
+            <div class="body">
+              <p>Some phones close apps in the background to save power. Follow the steps for your phone in <a href="start.html#battery">Keep FocusGuard running</a>.</p>
+            </div>
+          </details>
+          <details class="drawer" id="restart">
+            <summary>Does it come back after a restart?</summary>
+            <div class="body">
+              <p>Yes. Android turns the app blocker back on when your phone starts, and website blocking starts with it.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="faq-group measure" aria-labelledby="using">
+          <h2 id="using">Using FocusGuard</h2>
+          <details class="drawer" id="site-loads">
+            <summary>A site I blocked still opens</summary>
+            <div class="body">
+              <p>A page that was already open can keep loading for a minute or two. If your browser has its own secure DNS set to a custom provider, set it back to automatic or off, or turn on <strong>Strict mode</strong> in Website blocking.</p>
+            </div>
+          </details>
+          <details class="drawer" id="lost-code">
+            <summary>I can't reach my guardian</summary>
+            <div class="body">
+              <p>Every lock has an emergency exit: request it from <strong>Lock options</strong>, wait out the time you chose, and end the lock yourself. The recovery code you saved when you added your guardian also ends every lock and removes the guardian.</p>
+            </div>
+          </details>
+          <details class="drawer" id="uninstall">
+            <summary>How do I uninstall FocusGuard?</summary>
+            <div class="body">
+              <p>With no lock running, uninstall it like any other app. During a lock, end it first with your guardian's code or the emergency exit, then uninstall.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="faq-group measure" aria-labelledby="about">
+          <h2 id="about">About FocusGuard</h2>
+          <details class="drawer" id="free">
+            <summary>Is FocusGuard free?</summary>
+            <div class="body">
+              <p>Yes, for personal and other noncommercial use. There are no ads and no in-app purchases.</p>
+            </div>
+          </details>
+          <details class="drawer" id="source">
+            <summary>Is FocusGuard open source?</summary>
+            <div class="body">
+              <p>FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>. You can read the code, build it yourself and change it for personal and noncommercial use. If there's enough interest, it may become fully open source.</p>
+            </div>
+          </details>
+          <details class="drawer" id="platforms">
+            <summary>Is there a version for iPhone, Windows or Mac?</summary>
+            <div class="body">
+              <p>FocusGuard is built natively for Android, which is what lets it block apps and sites at the system level. Windows, macOS and iOS versions may follow if there's enough interest.</p>
+            </div>
+          </details>
+          <details class="drawer" id="report">
+            <summary>How do I report a bug or a security issue?</summary>
+            <div class="body">
+              <p>Open an issue with the <a href="https://github.com/nandhu-44/FocusGuard/issues/new?template=bug_report.yml">bug report form</a>, and include the report from <span class="path">Settings → Diagnostics</span>. For security problems, please use <a href="https://github.com/nandhu-44/FocusGuard/security/advisories/new">private vulnerability reporting</a> instead.</p>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div class="band">
+        <h2>Still stuck?</h2>
+        <p>Ask in Discussions, where questions and ideas are always welcome.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/nandhu-44/FocusGuard/discussions">Ask a question</a>
+          <a class="btn" href="guide.html">Read the guide</a>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav aria-label="Footer">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases">Releases</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">Source</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/security/policy">Security</a>
+        </nav>
+        <p>FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+  </body>
+</html>

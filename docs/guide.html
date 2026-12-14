@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guide · FocusGuard</title>
+    <meta name="description" content="How to use FocusGuard: block lists, schedules and limits, website blocking, focus sessions, locks and guardians, Exam mode, lock protection, held notifications and insights.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="canonical" href="https://nandhu-44.github.io/FocusGuard/guide.html">
+    <link rel="icon" type="image/png" href="brand/icon.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FocusGuard">
+    <meta property="og:title" content="FocusGuard guide">
+    <meta property="og:description" content="Block lists, website blocking, focus sessions, locks, Exam mode and more, explained.">
+    <meta property="og:url" content="https://nandhu-44.github.io/FocusGuard/guide.html">
+    <meta property="og:image" content="https://nandhu-44.github.io/FocusGuard/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="brand/icon.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html">Get started</a>
+          <a href="guide.html" aria-current="page">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="page-head">
+        <h1>Guide</h1>
+        <p>Everything FocusGuard can do, and how to make it work for you.</p>
+      </div>
+
+      <div class="docs">
+        <nav class="toc" aria-label="On this page">
+          <p>On this page</p>
+          <ul>
+            <li><a href="#block-lists">Block lists</a></li>
+            <li><a href="#block-screen">The block screen</a></li>
+            <li><a href="#websites">Website blocking</a></li>
+            <li><a href="#focus">Focus sessions</a></li>
+            <li><a href="#locks">Locks</a></li>
+            <li><a href="#guardian">Your guardian</a></li>
+            <li><a href="#exam">Exam mode</a></li>
+            <li><a href="#protection">Lock protection</a></li>
+            <li><a href="#notifications">Held notifications</a></li>
+            <li><a href="#insights">Insights</a></li>
+            <li><a href="#settings">Settings</a></li>
+          </ul>
+        </nav>
+
+        <div class="doc">
+          <section id="block-lists">
+            <h2>Block lists</h2>
+            <div class="with-shot">
+              <div>
+                <p>A block list is a set of things you want out of reach, and when. Make one from the <strong>Blocks</strong> tab with <strong>New list</strong>.</p>
+                <ul>
+                  <li><strong>Services:</strong> 50 popular apps and sites, grouped by type. Each one covers every version of the app plus its websites.</li>
+                  <li><strong>Other apps:</strong> any app on your phone, with <strong>Choose apps</strong>.</li>
+                  <li><strong>Websites:</strong> type a site with <strong>Add a site</strong>, and everything under it is blocked too.</li>
+                </ul>
+                <h3>When it blocks</h3>
+                <ul>
+                  <li><strong>Always:</strong> blocked all day, every day, until you pause the list.</li>
+                  <li><strong>Schedule:</strong> pick the days and one or more time ranges, overnight ones included. Presets cover work hours, evenings and nights.</li>
+                  <li><strong>Limit:</strong> a daily allowance instead of a block, with <strong>Time a day</strong>, <strong>Opens a day</strong> and <strong>Only at set times</strong>. A heads-up arrives 5 minutes before your time runs out.</li>
+                </ul>
+                <p>Settings, Phone, Messages and Camera are never blocked. To keep other apps always open, like your bank or maps, add them in <span class="path">Settings → Never-blocked apps</span>.</p>
+              </div>
+              <figure class="phone"><img src="screenshots/readme/blocks.png" width="822" height="1782" loading="lazy" alt="Blocks screen with two block lists, Distractions and Study hours"></figure>
+            </div>
+          </section>
+
+          <section id="block-screen">
+            <h2>The block screen</h2>
+            <div class="with-shot">
+              <div>
+                <p>When you open something that's blocked, FocusGuard shows a calm screen instead. It tells you which list blocked it and when it opens again, with a button to go home.</p>
+                <p>During a focus session that allows only certain apps, the block screen shows those apps, so you can jump straight to the ones you need.</p>
+              </div>
+              <figure class="phone"><img src="screenshots/readme/block-screen.png" width="822" height="1782" loading="lazy" alt="Block screen saying Instagram is blocked and locked until Saturday at 12:00"></figure>
+            </div>
+          </section>
+
+          <section id="websites">
+            <h2>Website blocking</h2>
+            <div class="with-shot">
+              <div>
+                <p>Website blocking runs as a small VPN that stays on your phone and carries only DNS lookups. Sites in your lists stop loading in every browser and app, and everything else is untouched. Find it in <span class="path">Settings → Website blocking</span>.</p>
+                <ul>
+                  <li><strong>Strict mode</strong> also covers apps that ask public DNS services directly, and steers browsers away from their own encrypted DNS.</li>
+                  <li><strong>Family filter</strong> adds a filter on top of your lists: Cloudflare for Families (adult sites and malware), CleanBrowsing Family (adult sites, SafeSearch and YouTube Restricted Mode) or AdGuard Family (adult sites, ads and trackers, and SafeSearch).</li>
+                  <li><strong>Recently blocked</strong> shows which sites were stopped, and when.</li>
+                </ul>
+                <div class="callout tip">
+                  <p><span class="label">Tip</span>Keep Android's Private DNS on <strong>Automatic</strong> or <strong>Off</strong> so lookups reach FocusGuard.</p>
+                </div>
+              </div>
+              <figure class="phone"><img src="screenshots/readme/websites.png" width="822" height="1782" loading="lazy" alt="Website blocking screen with strict mode, family filters and recently blocked sites"></figure>
+            </div>
+          </section>
+
+          <section id="focus">
+            <h2>Focus sessions</h2>
+            <div class="with-shot">
+              <div>
+                <p>Start a session from the <strong>Focus</strong> tab.</p>
+                <ol>
+                  <li>Pick a length: 15, 25 or 45 minutes, 1 hour, 1 hour 30 minutes, or your own.</li>
+                  <li>Choose <strong>Block my lists</strong> to block your lists for the session, or <strong>Allow only</strong> to pick the apps you need and pause everything else. Phone, Messages, Camera and Settings keep working.</li>
+                  <li>Add a goal if you like, then start.</li>
+                </ol>
+                <p>A countdown sits in your notifications. Add 10 minutes when you need them, or press and hold <strong>Hold to stop</strong> for 2 seconds to finish early. Turn on <strong>Lock this session</strong> to make it run to the end.</p>
+              </div>
+              <figure class="phone"><img src="screenshots/readme/focus.png" width="822" height="1782" loading="lazy" alt="A focus session with 25 minutes left and the apps allowed during it"></figure>
+            </div>
+          </section>
+
+          <section id="locks">
+            <h2>Locks</h2>
+            <p>A lock keeps your lists from being loosened until a time you choose. You can still add to a locked list, while pausing, deleting or loosening it waits for the lock to end.</p>
+            <ul>
+              <li>From <span class="path">Blocks → Lock lists</span>, pick the lists and how long: 1 hour, until 8 tomorrow morning, 1 day, 1 week, a date you pick, or until your guardian ends it.</li>
+              <li><strong>Strict website blocking</strong> keeps apps from stepping around blocked sites while the lock runs.</li>
+              <li><strong>Protect FocusGuard during this lock</strong> turns on <a href="#protection">lock protection</a>.</li>
+            </ul>
+            <h3 id="emergency-exit">Emergency exit</h3>
+            <p>Every lock has an emergency exit that needs no one else. Choose its wait when you lock, from 12 hours to 7 days. Request it from <strong>Lock options</strong>, wait out the time, then end the lock yourself.</p>
+          </section>
+
+          <section id="guardian">
+            <h2>Your guardian</h2>
+            <p>A guardian is a friend or parent who helps you stick to your locks, with no account or server involved.</p>
+            <ol>
+              <li><span class="path">Settings → Add a guardian</span> shows a QR code. Your guardian scans it with any authenticator app, such as Google Authenticator, Microsoft Authenticator or Aegis.</li>
+              <li>Enter the 6-digit code their app shows, and add an in-person PIN if you like.</li>
+              <li>Save the recovery code somewhere safe. It's shown only once.</li>
+            </ol>
+            <p>Your guardian's code can end a lock, give you a 15 or 30 minute break, or approve one change. Each code works once, and wrong tries slow down. The recovery code ends every lock and removes the guardian, for a fresh start. <span class="path">Settings → Lock activity</span> keeps a record of starts, ends and codes, right on your phone.</p>
+          </section>
+
+          <section id="exam">
+            <h2>Exam mode</h2>
+            <div class="with-shot">
+              <div>
+                <p>Exam mode locks your distractions until your last exam. Open it from the <strong>Focus</strong> tab and follow four steps:</p>
+                <ol>
+                  <li>When your exam ends: 1, 2 or 4 weeks, a date you pick, or until your guardian ends it.</li>
+                  <li>What stays locked: services, apps and sites, plus any of your lists.</li>
+                  <li>Optionally, uninstall apps for the exam. Android asks you to confirm each one, and you can skip any.</li>
+                  <li>How long the emergency exit waits.</li>
+                </ol>
+                <p>Apps you remove wait in the <strong>Exam Vault</strong>, with Play Store links to reinstall them when the exam is over. Preinstalled apps can't be uninstalled, so they stay blocked instead, with a shortcut to disable them.</p>
+              </div>
+              <img src="img/mascot_exam.webp" width="512" height="512" loading="lazy" alt="">
+            </div>
+          </section>
+
+          <section id="protection">
+            <h2>Lock protection</h2>
+            <div class="with-shot">
+              <div>
+                <p>During a lock with protection on, FocusGuard covers its own uninstall dialog, App info page and Accessibility page, so the lock holds until it ends.</p>
+                <p>Everything else keeps working: Settings search, other apps' pages, permission prompts and uninstalling other apps. Protection ends with the lock, and the emergency exit always works.</p>
+                <div class="callout tip">
+                  <p><span class="label">Extra strength</span>Set up Always-on VPN for FocusGuard before you lock. <span class="path">Settings → Lock protection</span> shows how.</p>
+                </div>
+              </div>
+              <figure class="phone"><img src="screenshots/readme/guard.png" width="822" height="1782" loading="lazy" alt="Lock protection covering FocusGuard's App info while a lock runs"></figure>
+            </div>
+          </section>
+
+          <section id="notifications">
+            <h2>Held notifications</h2>
+            <p>Switch on <span class="path">Settings → Notifications → Hide notifications from blocked apps</span> to hold back notifications from apps that are blocked right now. They're snoozed, never deleted, and come back when the block ends.</p>
+            <p>Calls, alarms, reminders, navigation, one-time codes and FocusGuard's own notifications always show.</p>
+          </section>
+
+          <section id="insights">
+            <h2>Insights</h2>
+            <p>On <strong>Today</strong>, tap <strong>See insights</strong> for today's screen time, opens, blocks and focus minutes, a chart of the last 7 days, and your most used apps. It's all counted on your phone while the screen is on.</p>
+          </section>
+
+          <section id="settings">
+            <h2>Settings</h2>
+            <ul>
+              <li><strong>Appearance:</strong> Dark, Light or System, plus optional <strong>Wallpaper colors</strong> on Android 12 and later.</li>
+              <li><strong>Never-blocked apps:</strong> apps that always open, on top of Phone, Messages, Camera and Settings.</li>
+              <li><strong>Diagnostics:</strong> a report to share if something seems off. It has versions, on and off states and counts, and never your lists, apps, sites or codes.</li>
+            </ul>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav aria-label="Footer">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases">Releases</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">Source</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/security/policy">Security</a>
+        </nav>
+        <p>FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+  </body>
+</html>

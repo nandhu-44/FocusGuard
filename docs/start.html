@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Get started · FocusGuard</title>
+    <meta name="description" content="Install FocusGuard and set it up in about two minutes: the app blocker, website blocking, held notifications and battery settings for your phone.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="canonical" href="https://nandhu-44.github.io/FocusGuard/start.html">
+    <link rel="icon" type="image/png" href="brand/icon.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FocusGuard">
+    <meta property="og:title" content="Get started with FocusGuard">
+    <meta property="og:description" content="Install FocusGuard and set it up in about two minutes.">
+    <meta property="og:url" content="https://nandhu-44.github.io/FocusGuard/start.html">
+    <meta property="og:image" content="https://nandhu-44.github.io/FocusGuard/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="brand/icon.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html" aria-current="page">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="page-head">
+        <h1>Get started</h1>
+        <p>Setting up FocusGuard takes about two minutes. It walks you through each step, and this page has the details.</p>
+      </div>
+
+      <ol class="steps measure">
+        <li>
+          <h2>Download FocusGuard</h2>
+          <p>Get the latest <code>FocusGuard-vX.Y.Z.apk</code> from GitHub Releases. FocusGuard works on Android 8.0 and later.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="https://github.com/nandhu-44/FocusGuard/releases/latest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>Download from GitHub Releases</a>
+          </div>
+        </li>
+        <li>
+          <h2>Install it</h2>
+          <p>Open the APK from your notifications or your Files app. If Android asks, allow your browser or Files app to install apps, then tap <strong>Install</strong>.</p>
+        </li>
+        <li>
+          <h2>Choose your goal</h2>
+          <p>Open FocusGuard and pick <strong>Daily guard</strong>, <strong>Exam lock-in</strong> or <strong>Guardian-controlled</strong>. Then tick the apps that pull you in. They go into your first block list, and you can change it any time.</p>
+        </li>
+        <li>
+          <h2>Turn on the app blocker</h2>
+          <p>Tap <strong>Open Accessibility settings</strong>, find FocusGuard (on some phones it's under <strong>Downloaded apps</strong> or <strong>Installed apps</strong>), and switch it on.</p>
+          <div class="callout warn">
+            <p><span class="label">Switch greyed out?</span>Android 13 and later hold back accessibility for apps installed from a file. Open FocusGuard's <strong>App info</strong>, tap <strong>⋮</strong> in the top corner, choose <strong>Allow restricted settings</strong>, then switch FocusGuard on in Accessibility again. You only need to do this once.</p>
+          </div>
+          <div class="callout tip">
+            <p><span class="label">What Accessibility is for</span>FocusGuard uses it to see which app is opening, so it can show the block screen. While a protected lock runs, it also watches FocusGuard's own uninstall and settings screens. It doesn't read your messages or what you type.</p>
+          </div>
+        </li>
+        <li>
+          <h2>Allow website blocking</h2>
+          <p>Tap <strong>Allow website blocking</strong>. Android asks once to set up a VPN connection, so tap <strong>OK</strong>. The VPN stays on your phone and carries only website lookups (DNS), so FocusGuard can block sites in every browser and app. Android shows a small key icon while it runs.</p>
+          <div class="callout warn">
+            <p><span class="label">Using Private DNS?</span>Set it to <strong>Automatic</strong> or <strong>Off</strong> so website blocking can work: <span class="path">Settings → Network &amp; internet → Private DNS</span>.</p>
+          </div>
+        </li>
+        <li>
+          <h2>Hold notifications from blocked apps</h2>
+          <p>Optional. In <span class="path">Settings → Notifications</span>, switch on <strong>Hide notifications from blocked apps</strong> and allow notification access when Android asks. Calls, alarms, one-time codes and FocusGuard's own notifications always show.</p>
+          <p>If Android greys out the switch here too, use <strong>Allow restricted settings</strong> from FocusGuard's App info, as in step 4.</p>
+        </li>
+      </ol>
+
+      <section class="section measure" id="battery" aria-labelledby="battery-title">
+        <h2 id="battery-title">Keep FocusGuard running</h2>
+        <p class="section-lede">Some phones close apps in the background to save power. Let FocusGuard run freely and your blocks stay on all day. Find your phone below; menu names vary a little between versions.</p>
+        <details class="drawer" id="samsung">
+          <summary>Samsung</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Apps → FocusGuard → Battery</span>, then choose <strong>Unrestricted</strong>.</li>
+              <li><span class="path">Settings → Battery → Background usage limits → Never sleeping apps</span>, then add FocusGuard.</li>
+            </ol>
+          </div>
+        </details>
+        <details class="drawer" id="xiaomi">
+          <summary>Xiaomi, Redmi and POCO</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Apps → Manage apps → FocusGuard</span>, then turn on <strong>Autostart</strong>.</li>
+              <li>On the same page, open <strong>Battery saver</strong> and choose <strong>No restrictions</strong>.</li>
+              <li>Open Recents, then pull down on FocusGuard's card (or tap its lock icon) so it stays open.</li>
+            </ol>
+          </div>
+        </details>
+        <details class="drawer" id="oneplus">
+          <summary>OnePlus</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Apps → App management → FocusGuard → Battery usage</span>, then turn on <strong>Allow background activity</strong>.</li>
+              <li>On older versions: <span class="path">Settings → Battery → Battery optimization → FocusGuard</span>, then choose <strong>Don't optimize</strong>.</li>
+            </ol>
+          </div>
+        </details>
+        <details class="drawer" id="oppo">
+          <summary>Oppo and Realme</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Apps → App management → FocusGuard → Battery usage</span>, then turn on <strong>Allow background activity</strong> and <strong>Allow auto launch</strong>.</li>
+            </ol>
+          </div>
+        </details>
+        <details class="drawer" id="vivo">
+          <summary>Vivo and iQOO</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Battery → Background power consumption management → FocusGuard</span>, then choose <strong>Allow</strong>.</li>
+              <li><span class="path">i Manager → App manager → Auto-start manager</span>, then turn on FocusGuard.</li>
+            </ol>
+          </div>
+        </details>
+        <details class="drawer" id="other-phones">
+          <summary>Google Pixel and other phones</summary>
+          <div class="body">
+            <ol>
+              <li><span class="path">Settings → Apps → FocusGuard → App battery usage</span>, then choose <strong>Unrestricted</strong>.</li>
+            </ol>
+          </div>
+        </details>
+        <p class="note">For step-by-step help with your exact model, see <a href="https://dontkillmyapp.com">Don't kill my app</a>.</p>
+      </section>
+
+      <section class="section measure" id="verify" aria-labelledby="verify-title">
+        <h2 id="verify-title">Verify your download</h2>
+        <p class="section-lede">Optional, for the extra careful. Each release lists the APK's checksum and is signed with the same certificate.</p>
+        <p>Put <code>SHA256SUMS.txt</code> from the release next to the APK and check it:</p>
+        <pre><code>sha256sum -c SHA256SUMS.txt</code></pre>
+        <p>Every FocusGuard release is signed with this certificate (SHA-256):</p>
+        <pre><code class="fingerprint">87e3d8daf0a7b920674f85d7450c5fb0da7e09e43cb26aa3ecd517393f38db6b</code></pre>
+        <p>To compare it, run <code>apksigner verify --print-certs FocusGuard-vX.Y.Z.apk</code> from the Android SDK build tools. Android only installs an update over an app signed with the same certificate, so it checks this for you on every update too.</p>
+      </section>
+
+      <section class="section">
+        <div class="band">
+          <h2>All set</h2>
+          <p>Next, make your first block list, schedule it, or start a focus session.</p>
+          <div class="cta">
+            <a class="btn btn-primary" href="guide.html">Read the guide</a>
+            <a class="btn" href="faq.html">Questions and answers</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav aria-label="Footer">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases">Releases</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="https://github.com/nandhu-44/FocusGuard">Source</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/security/policy">Security</a>
+        </nav>
+        <p>FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+  </body>
+</html>
