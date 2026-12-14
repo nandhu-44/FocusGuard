@@ -2,6 +2,14 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## v1.1.0: Bottom bar fixes
+
+_Released 2026-12-14_
+
+#### Fixes
+- **Bottom bar icons:** every tab keeps the same outlined icon when it's selected, so no icon swells, or stays unchanged, as you switch tabs. The highlight and colour still show where you are.
+- **Bottom bar labels:** labels stay on one line and on one baseline, even with a large system font on a narrow phone.
+
 ## v1.0.0: First release
 
 _Released 2026-12-11_
