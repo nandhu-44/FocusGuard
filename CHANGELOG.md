@@ -2,7 +2,9 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
-## Unreleased
+## v1.3.0: Clearer controls
+
+_Released 2026-12-14_
 
 #### Improvements
 - **Everything that's on, in one place:** Today lists what you've switched on, like block lists, website blocking, hidden notifications, the uninstall shield, Always-on VPN and your guardian. Tap one to change it or turn it off.
