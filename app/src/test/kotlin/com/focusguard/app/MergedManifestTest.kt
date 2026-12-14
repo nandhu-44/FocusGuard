@@ -8,6 +8,7 @@ import com.focusguard.app.enforce.BlockerService
 import com.focusguard.app.exam.UninstallResultReceiver
 import com.focusguard.app.focus.SessionAlarmReceiver
 import com.focusguard.app.guard.GuardAdminReceiver
+import com.focusguard.app.guard.ProtectionService
 import com.focusguard.app.lock.LockAlarmReceiver
 import com.focusguard.app.notify.NotificationHider
 import com.focusguard.app.vpn.DnsVpnService
@@ -80,5 +81,12 @@ class MergedManifestTest {
         val service = info().services.orEmpty().single { it.name == BlockerService::class.java.name }
         assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", service.permission)
         assertEquals(listOf(GuardAdminReceiver::class.java.name), info().receivers.orEmpty().filter { it.permission == "android.permission.BIND_DEVICE_ADMIN" }.map { it.name })
+    }
+
+    @Test fun lockProtectionIsASeparateServiceBoundOnlyByTheSystem() {
+        val service = info().services.orEmpty().single { it.name == ProtectionService::class.java.name }
+        assertEquals("android.permission.BIND_ACCESSIBILITY_SERVICE", service.permission)
+        val accessibility = info().services.orEmpty().filter { it.permission == "android.permission.BIND_ACCESSIBILITY_SERVICE" }.map { it.name }.toSet()
+        assertEquals(setOf(BlockerService::class.java.name, ProtectionService::class.java.name), accessibility)
     }
 }

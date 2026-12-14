@@ -62,6 +62,8 @@ fun ProtectionScreen(
     deviceAdmin: Boolean = false,
     onEnableDeviceAdmin: () -> Unit = {},
     onDisableDeviceAdmin: () -> Unit = {},
+    protectionOn: Boolean = false,
+    onOpenProtectionSettings: () -> Unit = {},
 ) {
     val now = rememberNow()
     val is24h = LocalIs24Hour.current
@@ -86,7 +88,8 @@ fun ProtectionScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             when {
-                                guarded != null -> "Protected ${guarded.untilText(now, ZoneId.systemDefault(), is24h)}"
+                                guarded != null && protectionOn -> "Protected ${guarded.untilText(now, ZoneId.systemDefault(), is24h)}"
+                                guarded != null -> "One more step"
                                 deviceAdmin -> "Uninstall shield is on"
                                 else -> "Not protecting right now"
                             },
@@ -94,16 +97,24 @@ fun ProtectionScreen(
                         )
                         Text(
                             when {
-                                guarded != null -> "A lock with protection is running."
+                                guarded != null && protectionOn -> "FocusGuard Protection is on. It turns itself off when this lock ends."
+                                guarded != null -> "Switch on FocusGuard Protection in Accessibility so this lock is protected. It turns itself off when the lock ends."
                                 deviceAdmin -> "FocusGuard can't be uninstalled until you turn the shield off below."
-                                else -> "Turns on during locks that have \"Protect FocusGuard\" switched on."
+                                else -> "Start a lock with \"Protect FocusGuard\" on, then switch on FocusGuard Protection. It turns itself off when the lock ends."
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
+                if (guarded != null && !protectionOn) {
+                    Button(onClick = onOpenProtectionSettings, modifier = Modifier.fillMaxWidth()) { Text("Switch on FocusGuard Protection") }
+                }
             }
+            SectionCard(
+                title = "Payment apps",
+                subtitle = "Some payment apps, like Google Pay, refuse payments while an app that can read the screen is on. FocusGuard's app blocker never reads your screen. FocusGuard Protection does, so it only runs during protected locks. If a payment app refuses while it's on, use another UPI app or end the lock. Google Pay may need a phone restart after it turns off.",
+            )
             SectionCard(
                 title = "Uninstall shield (Device Admin)",
                 subtitle = "While it's on, Android won't uninstall FocusGuard from anywhere, including app stores. During a protected lock it can't be turned off, and it turns itself off when that lock ends. It uses no wipe, lock-screen or password permissions.",
@@ -144,7 +155,7 @@ fun ProtectionScreen(
             }
             SectionCard(
                 title = "Paused while a protected lock runs",
-                subtitle = "FocusGuard only looks at Settings, launcher dialogs and installer screens, and only then. It knows its own screens by its name and description, in any language.",
+                subtitle = "FocusGuard Protection only looks at Settings, launcher dialogs and installer screens, and only during the lock. It knows FocusGuard's own screens by name and description, in any language.",
             ) {
                 PromiseRow(Icons.Outlined.DeleteForever, "Uninstalling FocusGuard")
                 PromiseRow(Icons.Outlined.Info, "FocusGuard's App info, where it could be force stopped or cleared")

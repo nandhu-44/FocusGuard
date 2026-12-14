@@ -10,6 +10,7 @@ import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
 import com.focusguard.app.enforce.BlockerService
 import com.focusguard.app.guard.DeviceAdmin
+import com.focusguard.app.guard.ProtectionService
 import com.focusguard.app.notify.NotificationHider
 
 data class HealthState(
@@ -18,6 +19,7 @@ data class HealthState(
     val notificationAccess: Boolean = false,
     val notificationListening: Boolean = false,
     val deviceAdmin: Boolean = false,
+    val protectionOn: Boolean = false,
 ) {
     val protecting: Boolean get() = accessibilityEnabled && serviceRunning
     val needsRestart: Boolean get() = accessibilityEnabled && !serviceRunning
@@ -26,7 +28,11 @@ data class HealthState(
 object Health {
     fun serviceComponent(context: Context) = ComponentName(context, BlockerService::class.java)
 
-    fun accessibilityEnabled(context: Context): Boolean {
+    fun protectionComponent(context: Context) = ComponentName(context, ProtectionService::class.java)
+
+    fun accessibilityEnabled(context: Context): Boolean = enabled(context, serviceComponent(context))
+
+    private fun enabled(context: Context, component: ComponentName): Boolean {
         val masterSwitch = try {
             Settings.Secure.getInt(context.contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0) == 1
         } catch (e: SecurityException) {
@@ -34,7 +40,6 @@ object Health {
         }
         if (!masterSwitch) return false
         val enabled = Settings.Secure.getString(context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
-        val component = serviceComponent(context)
         return enabled.split(':').any {
             it.equals(component.flattenToString(), ignoreCase = true) || it.equals(component.flattenToShortString(), ignoreCase = true)
         }
@@ -46,6 +51,7 @@ object Health {
         notificationAccess = notificationAccess(context),
         notificationListening = NotificationHider.listening.value,
         deviceAdmin = DeviceAdmin.isActive(context),
+        protectionOn = ProtectionService.running.value && enabled(context, protectionComponent(context)),
     )
 
     fun notificationAccess(context: Context): Boolean = try {
@@ -61,8 +67,8 @@ object Health {
         if (!opened) launch(context, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
-    fun openAccessibilitySettings(context: Context) {
-        val component = serviceComponent(context).flattenToString()
+    fun openAccessibilitySettings(context: Context, service: ComponentName = serviceComponent(context)) {
+        val component = service.flattenToString()
         val details = Intent("android.settings.ACCESSIBILITY_DETAILS_SETTINGS").putExtra(Intent.EXTRA_COMPONENT_NAME, component)
         val opened = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && launch(context, details)
         if (!opened) launch(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))

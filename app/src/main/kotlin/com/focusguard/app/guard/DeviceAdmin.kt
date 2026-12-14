@@ -8,12 +8,19 @@ import android.content.Intent
 import com.focusguard.app.AppGraph
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.R
+import com.focusguard.app.enforce.BlockActivity
+import com.focusguard.app.system.attempt
+import com.focusguard.core.guard.GuardSurface
 import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.lock.LockMachine
 
 class GuardAdminReceiver : DeviceAdminReceiver() {
-    override fun onDisableRequested(context: Context, intent: Intent): CharSequence? =
-        if (protectedLockRunning(context)) "A FocusGuard lock is still running. End the lock in FocusGuard with your guardian's code or the emergency exit first." else null
+    override fun onDisableRequested(context: Context, intent: Intent): CharSequence? {
+        if (!protectedLockRunning(context)) return null
+        attempt { context.startActivity(BlockActivity.guardIntent(context, GuardSurface.DEVICE_ADMIN)) }
+        graphOf(context)?.lockController?.record(IntegrityKind.GUARD_BLOCKED, GuardSurface.DEVICE_ADMIN.name)
+        return "A FocusGuard lock is still running. End the lock in FocusGuard with your guardian's code or the emergency exit first."
+    }
 
     override fun onDisabled(context: Context, intent: Intent) {
         if (protectedLockRunning(context)) graphOf(context)?.lockController?.record(IntegrityKind.ADMIN_DISABLED)

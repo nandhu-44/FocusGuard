@@ -26,6 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config as RobolectricConfig
+import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @RobolectricConfig(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
@@ -122,5 +123,42 @@ class TodayFlowTest {
         compose.onNodeWithText("Shield on").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("No lock is running. This turns off the uninstall shield, then uninstalls.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Old FocusGuard app found").assertDoesNotExist()
+    }
+
+    private val protectedLock = Lock("l1", listIds = setOf("d"), startedAt = now, endsAt = now + 24 * Lock.HOUR_MS, guard = true)
+
+    @Test fun aProtectedLockWithoutProtectionAsksToSwitchItOn() {
+        var opened = 0
+        val state = AppUiState(Config(onboardingDone = true, blocklists = lists), health = healthy, runtime = RuntimeState(locks = listOf(protectedLock)), now = now)
+        compose.setContent {
+            CompositionLocalProvider(LocalFixedNow provides now) {
+                FocusGuardTheme { AppRoot(state, "t", AppActions(onOpenProtectionSettings = { opened++ })) }
+            }
+        }
+        compose.onNodeWithText("Finish protecting your lock").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Switch on FocusGuard Protection").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun lockProtectionExplainsTheStepAndThePaymentTradeOff() {
+        var opened = 0
+        val state = AppUiState(Config(onboardingDone = true, blocklists = lists), health = healthy, runtime = RuntimeState(locks = listOf(protectedLock)), now = now)
+        compose.setContent {
+            CompositionLocalProvider(LocalFixedNow provides now) {
+                FocusGuardTheme { AppRoot(state, "t", AppActions(onOpenProtectionSettings = { opened++ }), startTab = Tab.SETTINGS) }
+            }
+        }
+        compose.onNodeWithText("Your lock needs FocusGuard Protection switched on").performScrollTo().performClick()
+        compose.onNodeWithText("One more step").assertIsDisplayed()
+        compose.onNodeWithText("Payment apps").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Switch on FocusGuard Protection").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test fun runningProtectionIsListedAndNoLongerNags() {
+        show(AppUiState(Config(onboardingDone = true, blocklists = lists), health = healthy.copy(protectionOn = true), runtime = RuntimeState(locks = listOf(protectedLock)), now = now))
+        compose.onNodeWithText("Finish protecting your lock").assertDoesNotExist()
+        compose.onNode(hasText("FocusGuard Protection") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("Protected until tomorrow 12:00").assertIsDisplayed()
     }
 }

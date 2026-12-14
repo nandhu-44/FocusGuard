@@ -16,7 +16,7 @@
 - **System-wide website blocking:** an on-device DNS filter that blocks distracting domains across every browser and app, with optional strict mode and family filters (Cloudflare, CleanBrowsing, or AdGuard).
 - **Focus sessions & Exam mode:** start a focus session (block lists or allow-only mode) or lock in until an exam date, with guided app uninstalls and one-tap reinstalls from the Exam Vault afterward.
 - **Guardian locks:** keep strict rules locked until your timer ends. Pair a trusted friend or parent using any authenticator app (plus an optional PIN) for timed breaks or early unlocks, alongside a built-in timed emergency exit.
-- **Lock protection:** shields FocusGuard's uninstall prompts (including the one on your home screen), App info, and Accessibility screens while a strict lock is active. An optional uninstall shield makes Android refuse to uninstall FocusGuard from anywhere until the lock ends.
+- **Lock protection:** during a protected lock, a separate FocusGuard Protection switch shields FocusGuard's uninstall prompts (including the one on your home screen), App info, and Accessibility screens, then turns itself off when the lock ends. An optional uninstall shield makes Android refuse to uninstall FocusGuard from anywhere until then.
 - **Held notifications & Insights:** optionally hold notifications from blocked apps until your block ends, and track daily screen time, opens, and blocks right on your device.
 
 Everything runs locally on your phone with no account, no tracking, and no servers.
@@ -34,6 +34,8 @@ If there's enough interest, FocusGuard may become fully open source and come to 
 ## Install
 
 Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44/FocusGuard/releases) and open it on your phone. FocusGuard requires Android 8.0 or later.
+
+FocusGuard's app blocker only sees which app opens, never what's on your screen. Some payment apps, like Google Pay, refuse to work while an app that can read the screen is on, so the part of FocusGuard that does, FocusGuard Protection, only runs during protected locks.
 
 On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
 

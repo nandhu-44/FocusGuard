@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
             onThemeChange = viewModel::setTheme,
             onUninstall = ::openUninstall,
             onOpenAccessibility = { Health.openAccessibilitySettings(this) },
+            onOpenProtectionSettings = { Health.openAccessibilitySettings(this, Health.protectionComponent(this)) },
             onOpenAppInfo = { pkg -> Health.openAppInfo(this, pkg ?: packageName) },
             onSaveBlocklist = viewModel::saveBlocklist,
             onDeleteBlocklist = viewModel::deleteBlocklist,

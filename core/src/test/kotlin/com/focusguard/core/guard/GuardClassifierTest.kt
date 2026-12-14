@@ -73,6 +73,14 @@ class GuardClassifierTest {
         assertNull(GuardClassifier.classify(page.copy(nodes = page.nodes + SnapNode(text = "Blocks apps")), shortDescription, false))
     }
 
+    @Test fun theProtectionServicePageIsCoveredByItsOwnDescription() {
+        val page = fixture("aosp_accessibility_detail").snapshot
+        val protection = "Keeps a protected FocusGuard lock from being undone. It watches FocusGuard's own uninstall and settings screens while that lock runs."
+        val protectionPage = page.copy(nodes = page.nodes.map { if (it.text?.startsWith("FocusGuard closes") == true) it.copy(text = protection) else it })
+        assertNull(GuardClassifier.classify(protectionPage, identity, false))
+        assertEquals(GuardSurface.ACCESSIBILITY, GuardClassifier.classify(protectionPage, identity.copy(protectionDescription = protection), false))
+    }
+
     @Test fun theUninstallFlowIsRememberedBrieflyPerInstaller() {
         val session = GuardSession()
         val installer = "com.google.android.packageinstaller"

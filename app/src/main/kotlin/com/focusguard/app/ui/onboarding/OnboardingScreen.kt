@@ -212,7 +212,7 @@ private fun ColumnScope.ProtectStep(
     Text("Turn on the app blocker", style = MaterialTheme.typography.headlineMedium)
     Text(
         "FocusGuard uses an Accessibility service to see which app is opening, and closes it if you blocked it. " +
-            "It does not read your messages or what you type.",
+            "It only sees which app opens, never what's on your screen.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

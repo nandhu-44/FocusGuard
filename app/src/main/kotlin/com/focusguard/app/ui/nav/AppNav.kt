@@ -169,6 +169,7 @@ fun MainScaffold(
                     onWebAction = { actions.handle(it) },
                     onInsights = { navController.navigate(InsightsRoute) },
                     onLocks = { navController.navigate(LocksRoute) },
+                    onOpenProtectionSettings = actions.onOpenProtectionSettings,
                     onOpen = { target ->
                         when (target) {
                             TurnedOnTarget.BLOCKS -> navController.openTab(Tab.BLOCKS)
@@ -310,6 +311,7 @@ fun MainScaffold(
                     onCreate = { draft ->
                         actions.onCreateLock(draft)
                         navController.popBackStack()
+                        if (draft.guard && !state.health.protectionOn) navController.navigate(ProtectionRoute)
                     },
                     deviceAdmin = state.health.deviceAdmin,
                     onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
@@ -350,7 +352,7 @@ fun MainScaffold(
                     onAddGuardian = { navController.navigate(PairingRoute) },
                     onGuardianActivity = { navController.navigate(GuardianActivityRoute) },
                     onRemoveGuardian = actions.onRemoveGuardian,
-                    protectionOn = state.guardedLock != null,
+                    lockProtected = state.guardedLock != null,
                     onProtection = { navController.navigate(ProtectionRoute) },
                     dynamicColor = state.config.dynamicColor,
                     dynamicColorAvailable = dynamicColorAvailable(),
@@ -393,6 +395,8 @@ fun MainScaffold(
                     deviceAdmin = state.health.deviceAdmin,
                     onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
                     onDisableDeviceAdmin = actions.onDisableDeviceAdmin,
+                    protectionOn = state.health.protectionOn,
+                    onOpenProtectionSettings = actions.onOpenProtectionSettings,
                 )
             }
             composable<WebsitesRoute> {

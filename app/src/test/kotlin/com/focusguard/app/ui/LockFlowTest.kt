@@ -86,10 +86,11 @@ class LockFlowTest {
         compose.onNodeWithText("Until my guardian ends it").assertDoesNotExist()
         compose.onNodeWithText("Start lock").performScrollTo().performClick()
         compose.onNodeWithText(
-            "Until it ends: Strict mode stays on, and FocusGuard's uninstall, App info and Accessibility pages stay covered.",
+            "Until it ends: Strict mode stays on, and FocusGuard Protection covers FocusGuard's own settings once you switch it on.",
             substring = true,
         ).assertIsDisplayed()
         compose.onNode(hasText("Lock") and hasClickAction()).performClick()
+        compose.onNodeWithText("Payment apps").performScrollTo().assertIsDisplayed()
         val created = draft!!
         assertEquals(setOf("d"), created.listIds)
         assertEquals(now + 24 * hour, created.endsAt)
@@ -118,11 +119,13 @@ class LockFlowTest {
         compose.onNodeWithText("Until it ends: Strict mode stays on.", substring = true).assertIsDisplayed()
         compose.onNode(hasText("Lock") and hasClickAction()).performClick()
         assertEquals(false, draft?.guard)
+        compose.onNodeWithText("Payment apps").assertDoesNotExist()
+        compose.onNodeWithText("Lock lists").assertIsDisplayed()
     }
 
     @Test fun aProtectedLockSaysSoAndSettingsOpensLockProtection() {
         var vpn = 0
-        val state = AppUiState(config, health = healthy, now = now, runtime = RuntimeState(locks = listOf(dayLock.copy(guard = true))))
+        val state = AppUiState(config, health = healthy.copy(protectionOn = true), now = now, runtime = RuntimeState(locks = listOf(dayLock.copy(guard = true))))
         show(state, AppActions(onOpenVpnSettings = { vpn++ }), Tab.SETTINGS)
         compose.onNodeWithText("Lock protection").performScrollTo().performClick()
         compose.onNodeWithText("Protected until tomorrow 12:00").assertIsDisplayed()
@@ -298,7 +301,7 @@ class LockFlowTest {
         var started: FocusPrefs? = null
         show(AppUiState(config, health = healthy, now = now), AppActions(onStartFocus = { p, _ -> started = p }), Tab.FOCUS)
         compose.onNodeWithText("Lock this session").performScrollTo().performClick()
-        compose.onNodeWithText("Strict mode and FocusGuard's protection stay on until then.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Strict mode stays on until then.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Start 45 min session").performScrollTo().performClick()
         assertEquals(true, started?.locked)
     }

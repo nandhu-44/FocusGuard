@@ -20,15 +20,6 @@ import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.model.DayUsage
 import com.focusguard.core.policy.Verdict
 import com.focusguard.app.AppGraph
-import com.focusguard.app.BuildConfig
-import com.focusguard.app.R
-import com.focusguard.app.guard.CaptureState
-import com.focusguard.app.guard.GuardController
-import com.focusguard.app.guard.GuardScopes
-import com.focusguard.app.guard.GuardSensor
-import com.focusguard.core.guard.GuardIdentity
-import com.focusguard.core.guard.GuardSurface
-import com.focusguard.core.lock.LockMachine
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.system.attempt
 import kotlinx.coroutines.CoroutineScope
@@ -38,8 +29,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -53,14 +42,11 @@ class BlockerService : AccessibilityService(), EnforcementHost {
     private var scope: CoroutineScope? = null
     private lateinit var graph: AppGraph
     private lateinit var controller: EnforcementController
-    private lateinit var guard: GuardController
-    private val guardRecorded = HashMap<GuardSurface, Long>()
 
     private val systemReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             when (intent.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    guard.stop()
                     controller.onScreenOff()
                     graph.ledger.flush()
                     graph.lockController.persistClock()
@@ -94,16 +80,6 @@ class BlockerService : AccessibilityService(), EnforcementHost {
     override fun onServiceConnected() {
         graph = (application as FocusGuardApp).graph
         controller = EnforcementController(this) { graph.policyRepository.policy.value }
-        guard = GuardController(
-            handler = handler,
-            root = { GuardSensor.activeRoot(this) },
-            identity = ::guardIdentity,
-            armed = ::guardArmed,
-            onHit = ::onGuardHit,
-            capture = graph.guardCapture.takeIf { BuildConfig.DEBUG },
-            onCaptured = { attempt { Toast.makeText(this, "FocusGuard captured this screen. Share it from Lock protection.", Toast.LENGTH_LONG).show() } },
-            scope = GuardScopes.forDevice(packageName, GuardScopes.handlerOf(packageManager)),
-        )
         val systemFilter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_SCREEN_ON)
@@ -119,11 +95,6 @@ class BlockerService : AccessibilityService(), EnforcementHost {
         serviceScope.launch { graph.policyRepository.policy.drop(1).collect { controller.onPolicyChanged() } }
         serviceScope.launch { graph.installedApps.changes.drop(1).collect { activityWindows.evictAll() } }
         serviceScope.launch {
-            combine(graph.runtime.filterNotNull(), graph.guardCapture.state) { state, capture ->
-                LockMachine.guarded(state, graph.now()) != null || (BuildConfig.DEBUG && capture is CaptureState.Waiting)
-            }.distinctUntilChanged().collect { on -> GuardSensor.setViewIds(this@BlockerService, on) }
-        }
-        serviceScope.launch {
             graph.ledger.state.filterNotNull().first()
             controller.onPolicyChanged()
         }
@@ -138,7 +109,6 @@ class BlockerService : AccessibilityService(), EnforcementHost {
         if (!::controller.isInitialized) return
         val cls = event.className?.toString()
         controller.onWindowStateChanged(pkg, cls)
-        guard.onWindow(pkg, cls)
     }
 
     override fun onInterrupt() = Unit
@@ -151,7 +121,6 @@ class BlockerService : AccessibilityService(), EnforcementHost {
             graph.ledger.visiting.value = emptySet()
             graph.ledger.flush()
         }
-        if (::guard.isInitialized) guard.stop()
         handler.removeCallbacksAndMessages(null)
         attempt { unregisterReceiver(systemReceiver) }
         scope?.cancel()
@@ -216,30 +185,11 @@ class BlockerService : AccessibilityService(), EnforcementHost {
         graph.ledger.visiting.value = packages
     }
 
-    private fun guardIdentity(): GuardIdentity = GuardIdentity(
-        label = applicationInfo.loadLabel(packageManager).toString(),
-        description = getString(R.string.accessibility_description),
-        adminDescription = getString(R.string.device_admin_description),
-    )
-
-    private fun guardArmed(): Boolean = graph.runtime.value?.let { LockMachine.guarded(it, graph.now()) != null } == true
-
-    private fun onGuardHit(surface: GuardSurface) {
-        attempt { startActivity(BlockActivity.guardIntent(this, surface)) }
-        val at = SystemClock.elapsedRealtime()
-        val last = guardRecorded[surface]
-        if (last == null || at - last > GUARD_LOG_GAP_MS) {
-            guardRecorded[surface] = at
-            graph.lockController.record(IntegrityKind.GUARD_BLOCKED, surface.name)
-        }
-    }
-
     private fun refreshEssentials() {
         graph.scope.launch { graph.essentials.refresh() }
     }
 
     companion object {
-        private const val GUARD_LOG_GAP_MS = 60_000L
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
     }

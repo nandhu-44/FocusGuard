@@ -25,7 +25,7 @@ data class ScreenSnapshot(
 @Serializable
 enum class GuardSurface { UNINSTALL, APP_INFO, ACCESSIBILITY, DEVICE_ADMIN }
 
-data class GuardIdentity(val label: String, val description: String, val adminDescription: String = "")
+data class GuardIdentity(val label: String, val description: String, val adminDescription: String = "", val protectionDescription: String = "")
 
 object GuardTargets {
     val SETTINGS = setOf("com.android.settings", "com.samsung.accessibility", "com.miui.securitycenter", "com.coloros.safecenter")
@@ -126,8 +126,8 @@ object GuardClassifier {
             return if (matches && nodes.count { it.isButton() } >= MIN_BUTTONS) GuardSurface.UNINSTALL else null
         }
         if (namedRow) return null
-        val description = normalize(identity.description)
-        if (description.length >= MIN_DESCRIPTION && nodes.any { it.isStatic() && normalize(it.text).contains(description) }) return GuardSurface.ACCESSIBILITY
+        val descriptions = listOf(identity.description, identity.protectionDescription).map(::normalize).filter { it.length >= MIN_DESCRIPTION }
+        if (nodes.any { node -> node.isStatic() && descriptions.any { normalize(node.text).contains(it) } }) return GuardSurface.ACCESSIBILITY
         val adminDescription = normalize(identity.adminDescription)
         if (adminDescription.length >= MIN_DESCRIPTION && nodes.any { it.isStatic() && normalize(it.text).contains(adminDescription) }) return GuardSurface.DEVICE_ADMIN
         if (nodes.any { node -> node.id != null && HEADER_TITLES.any { node.id.endsWith(it) } && node.says(label) }) return GuardSurface.APP_INFO

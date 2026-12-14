@@ -2,7 +2,9 @@
 <resources>
     <string name="app_name">FocusGuard</string>
     <string name="accessibility_service_label">FocusGuard</string>
-    <string name="accessibility_description">FocusGuard closes the apps you chose to block and tells you why. It only checks which app is opening. While a lock you started is running, it also watches FocusGuard\'s own uninstall and settings screens. Nothing leaves your phone.</string>
+    <string name="accessibility_description">FocusGuard closes the apps you chose to block and tells you why. It only sees which app is opening, never what\'s on your screen. Nothing leaves your phone.</string>
+    <string name="protection_service_label">FocusGuard Protection</string>
+    <string name="protection_description">Keeps a protected FocusGuard lock from being undone. While that lock runs, it watches FocusGuard\'s own uninstall and settings screens, and it turns itself off when the lock ends. Some payment apps, like Google Pay, may refuse payments while it\'s on. Nothing leaves your phone.</string>
     <string name="device_admin_description">Prevents FocusGuard from being uninstalled while a protected lock is running, including from the home screen. FocusGuard turns this off automatically when your lock ends.</string>
     <string name="notification_listener_label">FocusGuard notification hiding</string>
     <string name="vpn_session">FocusGuard website blocking</string>

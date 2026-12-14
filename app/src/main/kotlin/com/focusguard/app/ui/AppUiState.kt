@@ -97,6 +97,7 @@ class AppActions(
     val onThemeChange: (ThemeMode) -> Unit = {},
     val onUninstall: () -> Unit = {},
     val onOpenAccessibility: () -> Unit = {},
+    val onOpenProtectionSettings: () -> Unit = {},
     val onOpenAppInfo: (String?) -> Unit = {},
     val onSaveBlocklist: (Blocklist, () -> Unit) -> Unit = { _, done -> done() },
     val onDeleteBlocklist: (String, () -> Unit) -> Unit = { _, done -> done() },

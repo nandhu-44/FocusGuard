@@ -31,7 +31,7 @@ object Diagnostics {
                     "limited ${config.blocklists.count { it.activation is Activation.Limited }}",
             )
             add("Never-blocked apps: ${config.alwaysAllowed.size}")
-            add("Locks: ${active.size} running · ${active.count { it.guard }} protected · ${active.count { it.endsAt == null }} open-ended · guardian ${yes(runtime.partner != null)} · uninstall shield ${yes(state.health.deviceAdmin)}")
+            add("Locks: ${active.size} running · ${active.count { it.guard }} protected · ${active.count { it.endsAt == null }} open-ended · guardian ${yes(runtime.partner != null)} · uninstall shield ${yes(state.health.deviceAdmin)} · protection service ${yes(state.health.protectionOn)}")
             add(
                 "Exam: " + (exam?.let { e -> "running · queue ${e.queue.size} (${e.queue.count { it.status == UninstallStatus.REMOVED }} removed) · preinstalled ${e.keep.size}" } ?: "none") +
                     " · vault ${runtime.vault.size}",

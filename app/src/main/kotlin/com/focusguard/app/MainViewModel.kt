@@ -277,7 +277,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
             graph.focusController.start(prefs, config, goal) { id }.join()
             val session = graph.stateStore.state.first().session ?: return@launch
             if (prefs.locked && session.id == id) {
-                graph.lockController.createLock(emptySet(), id, session.endsAt, SESSION_COOLDOWN_HOURS, true, newId(), guard = true)
+                graph.lockController.createLock(emptySet(), id, session.endsAt, SESSION_COOLDOWN_HOURS, true, newId(), guard = false)
             }
         }
     }

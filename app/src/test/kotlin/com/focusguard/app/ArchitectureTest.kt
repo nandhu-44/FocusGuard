@@ -9,6 +9,7 @@ import kotlin.test.assertTrue
 class ArchitectureTest {
     private val manifest = File("src/main/AndroidManifest.xml").readText()
     private val accessibility = File("src/main/res/xml/accessibility_service.xml").readText()
+    private val protection = File("src/main/res/xml/protection_service.xml").readText()
     private val sources = File("src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     private fun attribute(xml: String, name: String): String? = Regex("$name=\"([^\"]*)\"").find(xml)?.groupValues?.get(1)
@@ -52,11 +53,19 @@ class ArchitectureTest {
     }
 
     @Test fun accessibilityListensToWindowStateChangesOnly() {
-        assertEquals("typeWindowStateChanged", attribute(accessibility, "android:accessibilityEventTypes"))
-        assertEquals("true", attribute(accessibility, "android:canRetrieveWindowContent"))
-        assertEquals(null, attribute(accessibility, "android:accessibilityFlags"))
-        listOf("typeWindowContentChanged", "typeViewScrolled", "typeAllMask", "flagRetrieveInteractiveWindows", "flagReportViewIds")
-            .forEach { assertFalse(accessibility.contains(it), "accessibility config must not contain $it") }
+        listOf(accessibility, protection).forEach { xml ->
+            assertEquals("typeWindowStateChanged", attribute(xml, "android:accessibilityEventTypes"))
+            assertEquals(null, attribute(xml, "android:accessibilityFlags"))
+            listOf("typeWindowContentChanged", "typeViewScrolled", "typeAllMask", "flagRetrieveInteractiveWindows", "flagReportViewIds", "canPerformGestures", "canRequestFilterKeyEvents", "canTakeScreenshot")
+                .forEach { assertFalse(xml.contains(it), "accessibility config must not contain $it") }
+        }
+    }
+
+    @Test fun theBlockerNeverReadsTheScreenOnlyLockProtectionDoes() {
+        assertEquals(null, attribute(accessibility, "android:canRetrieveWindowContent"))
+        assertEquals("true", attribute(protection, "android:canRetrieveWindowContent"))
+        val service = sources.single { it.name == "ProtectionService.kt" }.readText()
+        assertTrue(service.contains("disableSelf()"), "lock protection turns itself off when no protected lock runs")
     }
 
     @Test fun windowContentIsOnlyReadInsideGuard() {

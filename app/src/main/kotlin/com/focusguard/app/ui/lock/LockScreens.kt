@@ -87,7 +87,7 @@ import java.time.ZoneOffset
 fun lockExtrasText(strict: Boolean, guard: Boolean): String {
     val extras = listOfNotNull(
         "Strict mode stays on".takeIf { strict },
-        "FocusGuard's uninstall, App info and Accessibility pages stay covered".takeIf { guard },
+        "FocusGuard Protection covers FocusGuard's own settings once you switch it on".takeIf { guard },
     )
     return if (extras.isEmpty()) "" else "\n\nUntil it ends: " + extras.joinToString(", and ") + "."
 }
@@ -313,7 +313,7 @@ fun ProtectRow(checked: Boolean, onChange: (Boolean) -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("Protect FocusGuard during this lock", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Pauses FocusGuard's own uninstall, App info and accessibility pages until it ends. Everything else in Settings keeps working.",
+                "Pauses FocusGuard's own uninstall, App info and Accessibility pages until it ends. After the lock starts, switch on FocusGuard Protection in Accessibility. Some payment apps, like Google Pay, may refuse payments while it's on.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

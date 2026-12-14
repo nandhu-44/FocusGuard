@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import com.focusguard.app.FocusGuardApp
+import com.focusguard.app.enforce.BlockActivity
 import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.lock.Lock
 import kotlinx.coroutines.delay
@@ -66,6 +67,7 @@ class DeviceAdminTest {
                 app.graph.stateStore.update { it.copy(locks = it.locks + lock) }
                 app.graph.runtime.first { state -> state?.locks?.any { it.id == "g1" } == true }
                 assertNotNull(receiver.onDisableRequested(context, Intent()))
+                assertEquals(BlockActivity::class.java.name, shadowOf(app).nextStartedActivity?.component?.className)
                 receiver.onDisabled(context, Intent())
                 val state = app.graph.runtime.first { state -> state?.integrity?.any { it.kind == IntegrityKind.ADMIN_DISABLED } == true }
                 assertEquals(1, state!!.integrity.count { it.kind == IntegrityKind.ADMIN_DISABLED })

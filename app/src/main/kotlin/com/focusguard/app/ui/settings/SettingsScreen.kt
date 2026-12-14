@@ -70,7 +70,7 @@ fun SettingsScreen(
     onAddGuardian: () -> Unit = {},
     onGuardianActivity: () -> Unit = {},
     onRemoveGuardian: () -> Unit = {},
-    protectionOn: Boolean = false,
+    lockProtected: Boolean = false,
     onProtection: () -> Unit = {},
     dynamicColor: Boolean = false,
     dynamicColorAvailable: Boolean = false,
@@ -129,7 +129,7 @@ fun SettingsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-                if (protectionOn) {
+                if (lockProtected) {
                     Text(
                         "Lock protection may cover Android's page for this until the lock ends. If it does, allow access then.",
                         style = MaterialTheme.typography.bodySmall,
@@ -157,13 +157,15 @@ fun SettingsScreen(
             NavRow(
                 "Lock protection",
                 when {
-                    protectionOn -> "Protecting FocusGuard until your lock ends"
+                    lockProtected && health.protectionOn -> "Protecting FocusGuard until your lock ends"
+                    lockProtected -> "Your lock needs FocusGuard Protection switched on"
                     health.deviceAdmin -> "Uninstall shield is on"
-                    else -> "Uninstall shield and Always-on VPN for locks"
+                    else -> "FocusGuard Protection, uninstall shield and Always-on VPN for locks"
                 },
                 Icons.Outlined.AdminPanelSettings,
                 trailing = when {
-                    protectionOn -> "On"
+                    lockProtected && health.protectionOn -> "On"
+                    lockProtected -> "Off"
                     health.deviceAdmin -> "Shield on"
                     else -> null
                 },

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Language
@@ -98,6 +99,9 @@ fun TodayUi.turnedOn(): List<TurnedOn> = buildList {
     if (hideNotifications) {
         add(TurnedOn("Hiding notifications", "From apps that are blocked right now · in Settings", Icons.Outlined.NotificationsPaused, TurnedOnTarget.SETTINGS))
     }
+    if (health.protectionOn) {
+        add(TurnedOn("FocusGuard Protection", "Covers FocusGuard's own settings during your lock · turns itself off when it ends", Icons.Outlined.Shield, TurnedOnTarget.PROTECTION))
+    }
     if (health.deviceAdmin) {
         val detail = if (locks.any { it.guard }) "FocusGuard can't be uninstalled until your lock ends" else "FocusGuard can't be uninstalled until you turn this off"
         add(TurnedOn("Uninstall shield", detail, Icons.Outlined.AdminPanelSettings, TurnedOnTarget.PROTECTION))
@@ -136,6 +140,7 @@ fun TodayScreen(
     onWebAction: (WebAction) -> Unit = {},
     onInsights: () -> Unit = {},
     onLocks: () -> Unit = {},
+    onOpenProtectionSettings: () -> Unit = {},
     onOpen: (TurnedOnTarget) -> Unit = {},
     now: Long = System.currentTimeMillis(),
 ) {
@@ -148,6 +153,14 @@ fun TodayScreen(
         if (session != null && ui.health.protecting) FocusHero(session, onStartFocus) else StatusHero(ui, onTurnOn, onBlockApps)
         if (ui.web.needsAction) WebStatusCard(ui.web, ui.web.describe(now, ZoneId.systemDefault(), LocalIs24Hour.current), onWebAction)
         if (ui.locks.isNotEmpty()) LockSummaryCard(ui.locks, ui.lists, ui.now, onLocks)
+        if (ui.locks.any { it.guard } && !ui.health.protectionOn) {
+            SectionCard(
+                title = "Finish protecting your lock",
+                subtitle = "Switch on FocusGuard Protection in Accessibility. It turns itself off when the lock ends. Some payment apps, like Google Pay, may refuse payments while it's on.",
+            ) {
+                Button(onClick = onOpenProtectionSettings, modifier = Modifier.fillMaxWidth()) { Text("Switch on FocusGuard Protection") }
+            }
+        }
         val turnedOn = ui.turnedOn()
         if (turnedOn.isNotEmpty()) {
             SectionCard(title = "Turned on", subtitle = "Tap one to change it or turn it off.") {

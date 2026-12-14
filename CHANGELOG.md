@@ -2,6 +2,16 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## Unreleased
+
+#### Fixes
+- **Payment apps:** FocusGuard's app blocker no longer asks Android for permission to read the screen. It only sees which app opens. Payment apps like Google Pay, which refuse payments while an app that can read the screen is on, should work again. Google Pay may need one phone restart.
+
+#### Changes
+- **FocusGuard Protection:** lock protection now runs as its own Accessibility switch. After you start a protected lock, FocusGuard takes you to switch it on, and it turns itself off when the lock ends. Today reminds you while a protected lock is waiting for it.
+- **Uninstall shield:** trying to turn the shield off during a protected lock brings up the lock screen, even before FocusGuard Protection is on.
+- **Locked focus sessions** keep Strict mode on, and no longer ask for lock protection.
+
 ## v1.3.0: Clearer controls
 
 _Released 2026-12-14_
