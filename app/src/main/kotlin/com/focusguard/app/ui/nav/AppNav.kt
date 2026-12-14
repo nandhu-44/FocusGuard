@@ -10,10 +10,6 @@ import com.focusguard.app.ui.exam.ExamSetupScreen
 import com.focusguard.core.lock.LockMachine
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
@@ -25,11 +21,15 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -81,11 +81,11 @@ enum class Jump { FOCUS, LOCKS, EXAM }
 
 val LocalIs24Hour = staticCompositionLocalOf { true }
 
-enum class Tab(val label: String, val icon: ImageVector, val selectedIcon: ImageVector, val route: Any) {
-    TODAY("Today", Icons.Outlined.Today, Icons.Filled.Today, TodayRoute),
-    BLOCKS("Blocks", Icons.Outlined.Block, Icons.Filled.Block, BlocksRoute),
-    FOCUS("Focus", Icons.Outlined.Timer, Icons.Filled.Timer, FocusRoute),
-    SETTINGS("Settings", Icons.Outlined.Settings, Icons.Filled.Settings, SettingsRoute),
+enum class Tab(val label: String, val icon: ImageVector, val route: Any) {
+    TODAY("Today", Icons.Outlined.Today, TodayRoute),
+    BLOCKS("Blocks", Icons.Outlined.Block, BlocksRoute),
+    FOCUS("Focus", Icons.Outlined.Timer, FocusRoute),
+    SETTINGS("Settings", Icons.Outlined.Settings, SettingsRoute),
 }
 
 @Composable
@@ -414,18 +414,23 @@ private fun NavDestination.isTab(): Boolean = Tab.entries.any { tab -> hierarchy
 
 @Composable
 private fun BottomBar(navController: NavHostController, destination: NavDestination?) {
-    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Tab.entries.forEach { tab ->
-            val selected = destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
-            NavigationBarItem(
-                selected = selected,
-                onClick = { navController.openTab(tab) },
-                icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                label = { Text(tab.label) },
-            )
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(BAR_MAX_FONT_SCALE))) {
+        NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Tab.entries.forEach { tab ->
+                val selected = destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true
+                NavigationBarItem(
+                    selected = selected,
+                    onClick = { navController.openTab(tab) },
+                    icon = { Icon(tab.icon, contentDescription = null) },
+                    label = { Text(tab.label, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
+                )
+            }
         }
     }
 }
+
+private const val BAR_MAX_FONT_SCALE = 1.5f
 
 private fun NavHostController.openTab(tab: Tab) {
     navigate(tab.route) {
