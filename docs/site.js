@@ -65,17 +65,20 @@
         copy.setAttribute("aria-live", "polite");
         box.appendChild(copy);
         var reset = 0;
+        var flash = function (text) {
+          copy.textContent = text;
+          clearTimeout(reset);
+          reset = setTimeout(function () {
+            copy.textContent = "Copy";
+          }, 2000);
+        };
         copy.addEventListener("click", function () {
           navigator.clipboard.writeText(pre.textContent.trim()).then(
             function () {
-              copy.textContent = "Copied";
-              clearTimeout(reset);
-              reset = setTimeout(function () {
-                copy.textContent = "Copy";
-              }, 2000);
+              flash("Copied");
             },
             function () {
-              copy.textContent = "Select and copy";
+              flash("Select and copy");
             }
           );
         });
@@ -98,8 +101,10 @@
       dialog.addEventListener("click", function () {
         dialog.close();
       });
+      var opener = null;
       dialog.addEventListener("close", function () {
         big.remove();
+        if (opener) opener.focus();
       });
       Array.prototype.forEach.call(shots, function (img) {
         var zoom = document.createElement("button");
@@ -112,6 +117,7 @@
           big.src = img.currentSrc || img.src;
           big.alt = img.alt;
           dialog.appendChild(big);
+          opener = zoom;
           dialog.showModal();
           close.focus();
         });
