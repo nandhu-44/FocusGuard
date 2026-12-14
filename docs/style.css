@@ -1,7 +1,6 @@
 :root {
   color-scheme: dark;
   --bg: #000000;
-  --bg-glow: rgba(240, 90, 75, 0.16);
   --surface: #0e0e10;
   --surface-2: #141417;
   --surface-3: #1a1a1e;
@@ -12,8 +11,6 @@
   --accent: #f05a4b;
   --accent-hover: #ff7365;
   --on-accent: #240604;
-  --accent-soft: rgba(240, 90, 75, 0.14);
-  --band-tint: rgba(240, 90, 75, 0.05);
   --success: #4cd9b0;
   --success-soft: rgba(76, 217, 176, 0.12);
   --warn: #ffbe3b;
@@ -28,7 +25,6 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f6f6f8;
-  --bg-glow: rgba(186, 45, 37, 0.09);
   --surface: #ffffff;
   --surface-2: #f2f2f5;
   --surface-3: #ececf0;
@@ -39,8 +35,6 @@
   --accent: #ba2d25;
   --accent-hover: #9c231c;
   --on-accent: #ffffff;
-  --accent-soft: rgba(186, 45, 37, 0.1);
-  --band-tint: rgba(186, 45, 37, 0.035);
   --success: #146b5c;
   --success-soft: rgba(20, 107, 92, 0.1);
   --warn: #8e4d00;
@@ -53,7 +47,6 @@
   :root:not([data-theme="dark"]) {
     color-scheme: light;
     --bg: #f6f6f8;
-    --bg-glow: rgba(186, 45, 37, 0.09);
     --surface: #ffffff;
     --surface-2: #f2f2f5;
     --surface-3: #ececf0;
@@ -64,8 +57,6 @@
     --accent: #ba2d25;
     --accent-hover: #9c231c;
     --on-accent: #ffffff;
-    --accent-soft: rgba(186, 45, 37, 0.1);
-    --band-tint: rgba(186, 45, 37, 0.035);
     --success: #146b5c;
     --success-soft: rgba(20, 107, 92, 0.1);
     --warn: #8e4d00;
@@ -91,8 +82,6 @@ body {
   font: 16px/1.65 var(--font);
   color: var(--text);
   background-color: var(--bg);
-  background-image: radial-gradient(900px 520px at 88% -12%, var(--bg-glow), transparent 68%);
-  background-repeat: no-repeat;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -483,11 +472,13 @@ html:has(.lightbox[open]) {
 }
 
 .pills li {
-  padding: 6px 13px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  font-size: 14px;
-  font-weight: 600;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 500;
 }
 
 .hero-art {
@@ -607,18 +598,19 @@ html:has(.lightbox[open]) {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
   margin-bottom: 16px;
 }
 
 .mark svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -694,7 +686,7 @@ html:has(.lightbox[open]) {
   padding: 52px 24px;
   border-radius: 24px;
   border: 1px solid var(--border);
-  background: linear-gradient(135deg, var(--band-tint), transparent 60%), var(--surface);
+  background: var(--surface);
 }
 
 .band h2 {
@@ -766,9 +758,11 @@ html:has(.lightbox[open]) {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .steps h2 {
