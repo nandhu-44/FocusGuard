@@ -40,7 +40,7 @@ These keep FocusGuard trustworthy and light. Changes that break them are unlikel
 - **Never softlock the phone.** With no lock running, FocusGuard never acts on Settings, installers or other apps' system screens, and it uninstalls like any app. Phone, messages, camera, keyboards and Settings are never blocked. Every lock ends on time and has an emergency exit.
 - **Lightweight.** The accessibility service listens to window changes only. No polling, no periodic jobs, no wakelocks: one timer at the next rule change. The DNS filter carries DNS only and sleeps in `poll()` between lookups.
 - **Nothing leaves the phone.** No servers, no analytics, no accounts. The only network use is forwarding allowed DNS lookups to the network's DNS server, or to the family filter you chose.
-- **No device admin, overlays or lock-screen windows.**
+- **No Device Owner, overlays or lock-screen windows.** The optional uninstall shield is a device admin with no policies, so it can't lock, wipe or change anything, and it switches itself off when a protected lock ends.
 - **Ask before adding a permission or a dependency.**
 
 ## Code style
@@ -56,7 +56,7 @@ These keep FocusGuard trustworthy and light. Changes that break them are unlikel
 ```
 
 - `core` tests are pure JVM and must keep line coverage at 85 % or above.
-- `app` tests use Robolectric, including architecture rules (no device admin, no polling, window-state events only).
+- `app` tests use Robolectric, including architecture rules (a device admin with no policies, no polling, window-state events only).
 - Lint treats warnings as errors.
 - For interface changes, render the screenshots with `./gradlew :app:recordRoborazziDebug`, check them in dark and light, and add them to your pull request.
 

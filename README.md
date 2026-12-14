@@ -16,7 +16,7 @@
 - **System-wide website blocking:** an on-device DNS filter that blocks distracting domains across every browser and app, with optional strict mode and family filters (Cloudflare, CleanBrowsing, or AdGuard).
 - **Focus sessions & Exam mode:** start a focus session (block lists or allow-only mode) or lock in until an exam date, with guided app uninstalls and one-tap reinstalls from the Exam Vault afterward.
 - **Guardian locks:** keep strict rules locked until your timer ends. Pair a trusted friend or parent using any authenticator app (plus an optional PIN) for timed breaks or early unlocks, alongside a built-in timed emergency exit.
-- **Lock protection:** shields FocusGuard's uninstall, App info, and Accessibility screens while a strict lock is active.
+- **Lock protection:** shields FocusGuard's uninstall prompts (including the one on your home screen), App info, and Accessibility screens while a strict lock is active. An optional uninstall shield makes Android refuse to uninstall FocusGuard from anywhere until the lock ends.
 - **Held notifications & Insights:** optionally hold notifications from blocked apps until your block ends, and track daily screen time, opens, and blocks right on your device.
 
 Everything runs locally on your phone with no account, no tracking, and no servers.

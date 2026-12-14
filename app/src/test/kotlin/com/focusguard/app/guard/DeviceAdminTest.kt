@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.lock.Lock
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -46,7 +47,7 @@ class DeviceAdminTest {
         assertFalse(DeviceAdmin.isActive(context))
     }
 
-    @Test fun disablePromptBlocksOnlyWhileGuardedLockRunsAndDisabledLogsIntegrity() {
+    @Test fun disablePromptAndIntegrityLogOnlyWhileProtectedLockRuns() {
         runBlocking {
             withTimeout(5_000) {
                 val app = ApplicationProvider.getApplicationContext<FocusGuardApp>()
@@ -54,12 +55,20 @@ class DeviceAdminTest {
                 app.graph.awaitClock()
                 assertNull(receiver.onDisableRequested(context, Intent()))
                 val now = app.graph.now()
+                val plain = Lock("p1", listIds = setOf("d"), startedAt = now, endsAt = now + Lock.HOUR_MS, guard = false)
+                app.graph.stateStore.update { it.copy(locks = it.locks + plain) }
+                app.graph.runtime.first { state -> state?.locks?.any { it.id == "p1" } == true }
+                assertNull(receiver.onDisableRequested(context, Intent()))
+                receiver.onDisabled(context, Intent())
+                delay(500)
+                assertTrue(app.graph.runtime.value!!.integrity.none { it.kind == IntegrityKind.ADMIN_DISABLED })
                 val lock = Lock("g1", listIds = setOf("d"), startedAt = now, endsAt = now + Lock.HOUR_MS, guard = true)
                 app.graph.stateStore.update { it.copy(locks = it.locks + lock) }
                 app.graph.runtime.first { state -> state?.locks?.any { it.id == "g1" } == true }
                 assertNotNull(receiver.onDisableRequested(context, Intent()))
                 receiver.onDisabled(context, Intent())
-                app.graph.runtime.first { state -> state?.integrity?.any { it.kind == IntegrityKind.ADMIN_DISABLED } == true }
+                val state = app.graph.runtime.first { state -> state?.integrity?.any { it.kind == IntegrityKind.ADMIN_DISABLED } == true }
+                assertEquals(1, state!!.integrity.count { it.kind == IntegrityKind.ADMIN_DISABLED })
             }
         }
     }

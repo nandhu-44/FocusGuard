@@ -5,20 +5,25 @@ import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import com.focusguard.app.AppGraph
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.R
 import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.lock.LockMachine
 
 class GuardAdminReceiver : DeviceAdminReceiver() {
-    override fun onDisableRequested(context: Context, intent: Intent): CharSequence? {
-        val graph = (context.applicationContext as? FocusGuardApp)?.graph ?: return null
-        val locked = graph.runtime.value?.let { LockMachine.guarded(it, graph.now()) != null } == true
-        return if (locked) "A FocusGuard lock is still running. End the lock in FocusGuard with your guardian's code or the emergency exit first." else null
-    }
+    override fun onDisableRequested(context: Context, intent: Intent): CharSequence? =
+        if (protectedLockRunning(context)) "A FocusGuard lock is still running. End the lock in FocusGuard with your guardian's code or the emergency exit first." else null
 
     override fun onDisabled(context: Context, intent: Intent) {
-        (context.applicationContext as? FocusGuardApp)?.graph?.lockController?.record(IntegrityKind.ADMIN_DISABLED)
+        if (protectedLockRunning(context)) graphOf(context)?.lockController?.record(IntegrityKind.ADMIN_DISABLED)
+    }
+
+    private fun graphOf(context: Context): AppGraph? = (context.applicationContext as? FocusGuardApp)?.graph
+
+    private fun protectedLockRunning(context: Context): Boolean {
+        val graph = graphOf(context) ?: return false
+        return graph.runtime.value?.let { LockMachine.guarded(it, graph.now()) != null } == true
     }
 }
 

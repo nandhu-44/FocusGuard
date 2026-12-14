@@ -2,6 +2,12 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## Unreleased
+
+#### New
+- **Uninstall shield:** an optional switch in Settings → Lock protection, also offered when you start a protected lock. While the lock runs, Android won't uninstall FocusGuard from anywhere, including app stores and app managers. It uses Device Admin with no extra powers, and it turns itself off when the lock ends.
+- **Home screen protection:** during a protected lock, the uninstall prompt from your home screen is covered too, not just the ones in Settings.
+
 ## v1.1.0: Bottom bar fixes
 
 _Released 2026-12-14_
