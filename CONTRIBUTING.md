@@ -38,7 +38,7 @@ Every decision (is this app blocked, is this domain blocked, when does the next 
 These keep FocusGuard trustworthy and light. Changes that break them are unlikely to be merged, so please open an issue first if you think one should change.
 
 - **Never softlock the phone.** With no lock running, FocusGuard never acts on Settings, installers or other apps' system screens, and it uninstalls like any app. Phone, messages, camera, keyboards and Settings are never blocked. Every lock ends on time and has an emergency exit.
-- **Almost no battery.** The accessibility service listens to window changes only. No polling, no periodic jobs, no wakelocks: one timer at the next rule change. The DNS filter carries DNS only and sleeps in `poll()` between lookups.
+- **Lightweight.** The accessibility service listens to window changes only. No polling, no periodic jobs, no wakelocks: one timer at the next rule change. The DNS filter carries DNS only and sleeps in `poll()` between lookups.
 - **Nothing leaves the phone.** No servers, no analytics, no accounts. The only network use is forwarding allowed DNS lookups to the network's DNS server, or to the family filter you chose.
 - **No device admin, overlays or lock-screen windows.**
 - **Ask before adding a permission or a dependency.**

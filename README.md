@@ -4,7 +4,9 @@
 
 <h1 align="center">FocusGuard</h1>
 
-<p align="center">Stay focused by blocking distracting apps and websites system-wide, locking in for focus sessions or exams, and pairing with a friend or parent for accountability. 100% on-device.</p>
+<p align="center">A lightweight Android app that keeps you focused: block distracting apps and websites system-wide, lock in for focus sessions or exams, and pair with a friend or parent for accountability.</p>
+
+<p align="center"><b>Android-only · Native Kotlin · 100% on-device · Source-available</b></p>
 
 ## Features
 
@@ -20,6 +22,12 @@ Everything runs locally on your phone with no account, no tracking, and no serve
 | Today | Blocks | Block screen | Focus | Websites | Guard |
 |---|---|---|---|---|---|
 | ![](docs/screenshots/readme/today.png) | ![](docs/screenshots/readme/blocks.png) | ![](docs/screenshots/readme/block-screen.png) | ![](docs/screenshots/readme/focus.png) | ![](docs/screenshots/readme/websites.png) | ![](docs/screenshots/readme/guard.png) |
+
+## Built for Android
+
+FocusGuard is made for Android alone, natively in Kotlin. Working directly with Android's accessibility and VPN services lets it enforce blocks at the system level, across every app and browser. It also keeps the app small and quick: about a 2 MB download, with no cross-platform layer, no web views and nothing running on a server. It wakes only when something happens, like switching apps, a website lookup or a rule changing, and otherwise stays out of your way.
+
+If there's enough interest, FocusGuard may become fully open source and come to Windows, macOS and iOS too.
 
 ## Install
 
