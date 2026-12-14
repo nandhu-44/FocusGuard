@@ -10,6 +10,7 @@ on:
       - "NOTICE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/FUNDING.yml"
+      - ".github/workflows/pages.yml"
   pull_request:
     paths-ignore:
       - "**.md"
@@ -18,6 +19,7 @@ on:
       - "NOTICE"
       - ".github/ISSUE_TEMPLATE/**"
       - ".github/FUNDING.yml"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
     inputs:
       apks:
