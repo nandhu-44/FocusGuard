@@ -52,6 +52,72 @@
     reveal();
     window.addEventListener("hashchange", reveal);
 
+    if (navigator.clipboard && window.isSecureContext) {
+      Array.prototype.forEach.call(document.querySelectorAll("pre"), function (pre) {
+        var box = document.createElement("div");
+        box.className = "code";
+        pre.parentNode.insertBefore(box, pre);
+        box.appendChild(pre);
+        var copy = document.createElement("button");
+        copy.type = "button";
+        copy.className = "copy";
+        copy.textContent = "Copy";
+        copy.setAttribute("aria-live", "polite");
+        box.appendChild(copy);
+        var reset = 0;
+        copy.addEventListener("click", function () {
+          navigator.clipboard.writeText(pre.textContent.trim()).then(
+            function () {
+              copy.textContent = "Copied";
+              clearTimeout(reset);
+              reset = setTimeout(function () {
+                copy.textContent = "Copy";
+              }, 2000);
+            },
+            function () {
+              copy.textContent = "Select and copy";
+            }
+          );
+        });
+      });
+    }
+
+    var shots = document.querySelectorAll(".phone img");
+    if (shots.length && typeof HTMLDialogElement === "function") {
+      var dialog = document.createElement("dialog");
+      dialog.className = "lightbox";
+      dialog.setAttribute("aria-label", "Screenshot");
+      var big = document.createElement("img");
+      var close = document.createElement("button");
+      close.type = "button";
+      close.className = "lightbox-close icon-btn";
+      close.setAttribute("aria-label", "Close");
+      close.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" /></svg>';
+      dialog.appendChild(close);
+      document.body.appendChild(dialog);
+      dialog.addEventListener("click", function () {
+        dialog.close();
+      });
+      dialog.addEventListener("close", function () {
+        big.remove();
+      });
+      Array.prototype.forEach.call(shots, function (img) {
+        var zoom = document.createElement("button");
+        zoom.type = "button";
+        zoom.className = "zoom";
+        zoom.setAttribute("aria-label", img.alt ? "Enlarge screenshot: " + img.alt : "Enlarge screenshot");
+        img.parentNode.insertBefore(zoom, img);
+        zoom.appendChild(img);
+        zoom.addEventListener("click", function () {
+          big.src = img.currentSrc || img.src;
+          big.alt = img.alt;
+          dialog.appendChild(big);
+          dialog.showModal();
+          close.focus();
+        });
+      });
+    }
+
     var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[href^="#"]'));
     var ids = links.map(function (a) {
       return a.getAttribute("href").slice(1);
