@@ -2,7 +2,9 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
-## Unreleased
+## v1.4.0: Payment apps and FocusGuard Protection
+
+_Released 2026-12-14_
 
 #### Fixes
 - **Payment apps:** FocusGuard's app blocker no longer asks Android for permission to read the screen. It only sees which app opens. Payment apps like Google Pay, which refuse payments while an app that can read the screen is on, should work again. Google Pay may need one phone restart.
