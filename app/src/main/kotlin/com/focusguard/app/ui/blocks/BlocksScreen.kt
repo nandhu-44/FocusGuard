@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Shield
@@ -46,6 +47,11 @@ import com.focusguard.app.ui.components.ScreenHeader
 import com.focusguard.app.ui.components.SectionCard
 import com.focusguard.app.ui.format.TimeText
 import com.focusguard.app.ui.today.plural
+import com.focusguard.app.ui.components.NavRow
+import com.focusguard.app.ui.lock.LockSummaryCard
+import com.focusguard.app.ui.web.label
+import com.focusguard.app.vpn.WebState
+import com.focusguard.app.vpn.WebStatus
 
 fun Blocklist.targetsSummary(): String {
     val names = services.mapNotNull { ServiceCatalog.byId(it)?.name }.sorted()
@@ -97,12 +103,17 @@ fun BlocksScreen(
     breaks: Map<String, Long> = emptyMap(),
     now: Long = 0L,
     onLock: () -> Unit = {},
+    activeLocks: List<Lock> = emptyList(),
+    onLocks: () -> Unit = {},
+    web: WebStatus = WebStatus(),
+    onWebsites: () -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ScreenHeader("Blocks", subtitle = "Apps and services you keep out of reach")
+        if (activeLocks.isNotEmpty()) LockSummaryCard(activeLocks, lists, now, onLocks)
         if (lists.isEmpty()) {
             SectionCard(
                 title = "Nothing blocked yet",
@@ -125,6 +136,19 @@ fun BlocksScreen(
                     Spacer(Modifier.width(8.dp))
                     Text("Lock lists")
                 }
+            }
+            SectionCard {
+                NavRow(
+                    "Website blocking",
+                    when (web.state) {
+                        WebState.NO_RULES -> "Add a site or a service to a list to block websites too"
+                        WebState.OFF -> "Off, so sites in your lists still open"
+                        else -> "Family filter, strict mode and recently blocked sites"
+                    },
+                    Icons.Outlined.Language,
+                    trailing = web.label(),
+                    onClick = onWebsites,
+                )
             }
         }
         Text(

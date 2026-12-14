@@ -15,7 +15,6 @@ import com.focusguard.app.notify.NotificationHider
 data class HealthState(
     val accessibilityEnabled: Boolean = false,
     val serviceRunning: Boolean = false,
-    val legacyInstalled: Boolean = false,
     val notificationAccess: Boolean = false,
     val notificationListening: Boolean = false,
     val deviceAdmin: Boolean = false,
@@ -25,8 +24,6 @@ data class HealthState(
 }
 
 object Health {
-    const val LEGACY_PACKAGE = "com.focusguard"
-
     fun serviceComponent(context: Context) = ComponentName(context, BlockerService::class.java)
 
     fun accessibilityEnabled(context: Context): Boolean {
@@ -43,10 +40,9 @@ object Health {
         }
     }
 
-    fun read(context: Context, installed: InstalledApps): HealthState = HealthState(
+    fun read(context: Context): HealthState = HealthState(
         accessibilityEnabled = accessibilityEnabled(context),
         serviceRunning = BlockerService.running.value,
-        legacyInstalled = installed.isInstalled(LEGACY_PACKAGE),
         notificationAccess = notificationAccess(context),
         notificationListening = NotificationHider.listening.value,
         deviceAdmin = DeviceAdmin.isActive(context),

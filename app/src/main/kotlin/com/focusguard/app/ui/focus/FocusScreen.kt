@@ -454,7 +454,8 @@ private fun SessionSetup(
             Column(Modifier.weight(1f)) {
                 Text("Lock this session", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (hasGuardian) "Only your guardian's code ends it early." else "No guardian, so it can't be stopped early.",
+                    (if (hasGuardian) "Runs to the end unless your guardian's code ends it early." else "Runs to the end. With no guardian, nothing can stop it early.") +
+                        " Strict mode and FocusGuard's protection stay on until then.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

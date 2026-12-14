@@ -67,6 +67,7 @@ import com.focusguard.app.ui.focus.rememberNow
 import com.focusguard.app.ui.format.TimeText
 import com.focusguard.app.ui.lock.ProtectRow
 import com.focusguard.app.ui.lock.cooldownText
+import com.focusguard.app.ui.lock.lockExtrasText
 import com.focusguard.app.ui.lock.untilText
 import com.focusguard.app.ui.nav.LocalIs24Hour
 import com.focusguard.app.ui.theme.LocalExtraColors
@@ -277,8 +278,8 @@ fun ExamSetupScreen(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Strict website blocking", style = MaterialTheme.typography.titleSmall)
-                        Text("Also stops apps that use their own DNS.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Strict mode during this lock", style = MaterialTheme.typography.titleSmall)
+                        Text("Keeps Strict mode on until the exam lock ends.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = strict, onCheckedChange = { strict = it })
                 }
@@ -343,7 +344,7 @@ fun ExamSetupScreen(
                 Text(
                     "$subject ${if (parts.size == 1) "stays" else "stay"} locked $until. Ending it early needs " +
                         (if (hasGuardian) "your guardian's code or " else "") +
-                        "the emergency exit (a ${cooldownText(cooldown)} wait).$removal",
+                        "the emergency exit (a ${cooldownText(cooldown)} wait).$removal" + lockExtrasText(strict, guard),
                 )
             },
             confirmButton = {

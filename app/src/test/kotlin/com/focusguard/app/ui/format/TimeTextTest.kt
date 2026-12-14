@@ -124,7 +124,7 @@ class TimeTextTest {
         assertEquals("Only your focus apps work until 15:45.", BlockUi("p", "App", "Focus session", BlockKind.FOCUS_ONLY, "15:45").reasonText())
         assertEquals("Only your focus apps work right now.", BlockUi("p", "App", "Focus session", BlockKind.FOCUS_ONLY, null).reasonText())
         assertEquals("You've used today's time for \"Social\".", BlockUi("p", "App", "Social", BlockKind.TIME_LIMIT, null).reasonText())
-        fun status(enabled: Boolean, running: Boolean, blocks: Boolean) = TodayUi(null, HealthState(enabled, running), blocks, 0, 0).status()
+        fun status(enabled: Boolean, running: Boolean, blocks: Boolean) = TodayUi(HealthState(enabled, running), blocks, 0, 0).status()
         assertEquals(ShieldStatus.OFF, status(false, false, true))
         assertEquals(ShieldStatus.STOPPED, status(true, false, true))
         assertEquals(ShieldStatus.EMPTY, status(true, true, false))

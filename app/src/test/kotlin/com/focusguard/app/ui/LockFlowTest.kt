@@ -8,10 +8,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -82,6 +85,10 @@ class LockFlowTest {
         compose.onNodeWithText("Distractions").assertIsDisplayed()
         compose.onNodeWithText("Until my guardian ends it").assertDoesNotExist()
         compose.onNodeWithText("Start lock").performScrollTo().performClick()
+        compose.onNodeWithText(
+            "Until it ends: Strict mode stays on, and FocusGuard's uninstall, App info and Accessibility pages stay covered.",
+            substring = true,
+        ).assertIsDisplayed()
         compose.onNode(hasText("Lock") and hasClickAction()).performClick()
         val created = draft!!
         assertEquals(setOf("d"), created.listIds)
@@ -108,6 +115,7 @@ class LockFlowTest {
         compose.onNodeWithText("Lock lists").performClick()
         compose.onNodeWithText("Protect FocusGuard during this lock").performScrollTo().performClick()
         compose.onNodeWithText("Start lock").performScrollTo().performClick()
+        compose.onNodeWithText("Until it ends: Strict mode stays on.", substring = true).assertIsDisplayed()
         compose.onNode(hasText("Lock") and hasClickAction()).performClick()
         assertEquals(false, draft?.guard)
     }
@@ -220,7 +228,7 @@ class LockFlowTest {
                 }
             }
         }
-        compose.onNodeWithText("Protection is off").assertIsDisplayed()
+        compose.onNodeWithText("Not protecting right now").assertIsDisplayed()
         compose.onNodeWithText("Capture the next screen").performScrollTo().performClick()
         assertEquals(1, captures)
         state = state.copy(capture = CaptureState.Waiting(1_000))
@@ -269,8 +277,10 @@ class LockFlowTest {
         val state = AppUiState(config, health = healthy, now = now, runtime = RuntimeState(locks = listOf(dayLock), breaks = listOf(pause)))
         show(state, AppActions(), Tab.BLOCKS)
         compose.onNode(isToggleable()).assertIsNotEnabled()
-        compose.onNodeWithText("Locked until tomorrow 12:00", substring = true).assertExists()
+        compose.onAllNodesWithText("Locked until tomorrow 12:00", substring = true).assertCountEquals(2)
         compose.onNodeWithText("On a break until 12:15").assertExists()
+        compose.onNodeWithText("Lock options").performClick()
+        compose.onNodeWithText("Emergency exit (wait 1 day)").assertIsDisplayed()
     }
 
     @Test fun aLockedSessionAsksForTheGuardianAndTheSetupCanLockOne() {
@@ -288,7 +298,7 @@ class LockFlowTest {
         var started: FocusPrefs? = null
         show(AppUiState(config, health = healthy, now = now), AppActions(onStartFocus = { p, _ -> started = p }), Tab.FOCUS)
         compose.onNodeWithText("Lock this session").performScrollTo().performClick()
-        compose.onNodeWithText("No guardian, so it can't be stopped early.").assertIsDisplayed()
+        compose.onNodeWithText("Strict mode and FocusGuard's protection stay on until then.", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Start 45 min session").performScrollTo().performClick()
         assertEquals(true, started?.locked)
     }
@@ -326,7 +336,7 @@ class LockFlowTest {
         }
         compose.onNodeWithText("emergency exit can end the lock early", substring = true).assertIsDisplayed()
         compose.onNode(hasText("Guardian code or PIN")).assertDoesNotExist()
-        compose.onNodeWithText("Lock options").performClick()
+        compose.onNode(hasText("Lock options") and hasAnyAncestor(isDialog())).performClick()
         compose.onNodeWithText("Emergency exit (wait 1 day)").assertIsDisplayed()
         assertEquals(GuardianUi(), ui.guardian)
     }
@@ -397,7 +407,8 @@ class LockFlowTest {
         val events = listOf(IntegrityEvent(now - hour, IntegrityKind.GUARDIAN_ADDED), IntegrityEvent(now, IntegrityKind.GUARDIAN_BREAK, "15"))
         val state = AppUiState(config, health = healthy, now = now, runtime = RuntimeState(partner = partner, integrity = events))
         show(state, AppActions(), Tab.SETTINGS)
-        compose.onNodeWithText("Guardian is set up").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Their authenticator app's code ends locks early or gives a break").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Remove guardian").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("No lock is running, so you can uninstall right now.").assertExists()
         compose.onNodeWithText("Lock activity").performScrollTo().performClick()
         compose.onNodeWithText("Guardian code gave a 15-minute break").assertIsDisplayed()

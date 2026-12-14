@@ -84,6 +84,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
+fun lockExtrasText(strict: Boolean, guard: Boolean): String {
+    val extras = listOfNotNull(
+        "Strict mode stays on".takeIf { strict },
+        "FocusGuard's uninstall, App info and Accessibility pages stay covered".takeIf { guard },
+    )
+    return if (extras.isEmpty()) "" else "\n\nUntil it ends: " + extras.joinToString(", and ") + "."
+}
+
 fun cooldownText(hours: Int): String = when {
     hours < 24 -> "$hours hours"
     hours == 24 -> "1 day"
@@ -137,7 +145,7 @@ fun LockSummaryCard(locks: List<Lock>, lists: List<Blocklist>, now: Long, onOpen
                 val more = if (locks.size > 1) " · ${locks.size - 1} more" else ""
                 Text(lock.scopeText(lists) + more, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            TextButton(onClick = onOpen) { Text("Manage") }
+            TextButton(onClick = onOpen) { Text("Lock options") }
         }
     }
 }
@@ -226,7 +234,7 @@ private fun LockCard(
             breaks.filter { it.isActiveAt(now) }.maxByOrNull { it.endsAt }?.let {
                 Text("On a break until ${TimeText.until(it.endsAt, now, zone, is24h)}", style = MaterialTheme.typography.bodyMedium, color = LocalExtraColors.current.warn)
             }
-            if (lock.strictDns) Text("Strict website blocking is on", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (lock.strictDns) Text("Strict mode stays on until this lock ends", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (lock.guard) Text("FocusGuard is protected during this lock", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (hasGuardian) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -453,9 +461,9 @@ fun LockSetupScreen(
             SectionCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Strict website blocking", style = MaterialTheme.typography.titleSmall)
+                        Text("Strict mode during this lock", style = MaterialTheme.typography.titleSmall)
                         Text(
-                            "Also stops apps that use their own DNS, so blocked sites stay blocked.",
+                            "Keeps Strict mode on until the lock ends, so apps can't get around blocked sites with their own DNS.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -511,7 +519,8 @@ fun LockSetupScreen(
             text = {
                 Text(
                     "$names stay locked $until. You can add to them, but pausing, deleting or loosening them needs " +
-                        (if (hasGuardian) "your guardian's code or " else "") + "the emergency exit (a ${cooldownText(cooldown)} wait).",
+                        (if (hasGuardian) "your guardian's code or " else "") + "the emergency exit (a ${cooldownText(cooldown)} wait)." +
+                        lockExtrasText(strict, guard),
                 )
             },
             confirmButton = {

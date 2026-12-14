@@ -4,6 +4,13 @@ All notable changes to FocusGuard. Each version has a [GitHub release](https://g
 
 ## Unreleased
 
+#### Improvements
+- **Everything that's on, in one place:** Today lists what you've switched on, like block lists, website blocking, hidden notifications, the uninstall shield, Always-on VPN and your guardian. Tap one to change it or turn it off.
+- **The way out is where you locked:** a running lock shows on Blocks with its lock options, and Blocks links to website blocking settings.
+- **Locks say what they keep on:** before a lock starts, it lists what stays on until it ends, such as Strict mode and FocusGuard's protection, and how to end it early. Locking a focus session says the same.
+- **Tidier Settings:** grouped into Blocking and Locks and protection, with a Lock protection status that matches what's actually on, and steps to turn Always-on VPN off.
+- **Less clutter:** Today drops the goal label and the duplicate Block apps tile, and gains a Websites tile.
+
 #### Fixes
 - **Paused lists stay paused:** starting a lock or a "Block my lists" focus session no longer switches on, or blocks, lists you paused. A paused list is only included if you tick it, and both screens say what that will do.
 

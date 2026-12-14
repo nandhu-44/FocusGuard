@@ -21,7 +21,10 @@ import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.NotificationsPaused
+import androidx.compose.material.icons.outlined.VpnLock
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,13 +36,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.ui.lock.LockSummaryCard
 import com.focusguard.core.lock.Lock
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.DayUsage
 import com.focusguard.core.model.FocusSession
-import com.focusguard.core.model.Goal
 import com.focusguard.app.ui.focus.rememberNow
 import com.focusguard.app.ui.format.TimeText
 import com.focusguard.app.system.HealthState
@@ -52,23 +55,13 @@ import com.focusguard.app.vpn.WebStatus
 import java.time.ZoneId
 import com.focusguard.app.ui.components.ActionTile
 import com.focusguard.app.ui.components.CardShape
-import com.focusguard.app.ui.components.IconBadge
 import com.focusguard.app.ui.components.Mascot
 import com.focusguard.app.ui.components.MascotPose
 import com.focusguard.app.ui.components.PromiseRow
 import com.focusguard.app.ui.components.ScreenHeader
 import com.focusguard.app.ui.components.SectionCard
-import com.focusguard.app.ui.theme.LocalExtraColors
-
-fun goalLabel(goal: Goal?): String = when (goal) {
-    Goal.DAILY_GUARD -> "Daily guard"
-    Goal.EXAM_LOCK_IN -> "Exam lock-in"
-    Goal.GUARDIAN -> "Guardian-controlled"
-    null -> "No goal set"
-}
 
 data class TodayUi(
-    val goal: Goal?,
     val health: HealthState,
     val hasBlocks: Boolean,
     val blockedNow: Int,
@@ -81,7 +74,47 @@ data class TodayUi(
     val now: Long = 0L,
     val vaultCount: Int = 0,
     val examRunning: Boolean = false,
+    val hideNotifications: Boolean = false,
+    val hasGuardian: Boolean = false,
 )
+
+data class TurnedOn(val title: String, val detail: String, val icon: ImageVector, val target: TurnedOnTarget)
+
+enum class TurnedOnTarget { BLOCKS, WEBSITES, SETTINGS, PROTECTION }
+
+fun TodayUi.turnedOn(): List<TurnedOn> = buildList {
+    val on = lists.filter { it.enabled && !it.isEmpty }
+    if (on.isNotEmpty()) {
+        add(TurnedOn("Block lists", namesText(on.map { it.name }) + " · switch each one on or off in Blocks", Icons.Outlined.Block, TurnedOnTarget.BLOCKS))
+    }
+    if (web.state in setOf(WebState.ON, WebState.STARTING, WebState.WAITING)) {
+        val parts = listOfNotNull(
+            if (web.state == WebState.WAITING) "Waits for your schedule" else "Blocks sites in every browser and app",
+            web.provider.title.takeIf { web.provider.filters },
+            "Strict mode".takeIf { web.strict },
+        )
+        add(TurnedOn("Website blocking", parts.joinToString(" · "), Icons.Outlined.Language, TurnedOnTarget.WEBSITES))
+    }
+    if (hideNotifications) {
+        add(TurnedOn("Hiding notifications", "From apps that are blocked right now · in Settings", Icons.Outlined.NotificationsPaused, TurnedOnTarget.SETTINGS))
+    }
+    if (health.deviceAdmin) {
+        val detail = if (locks.any { it.guard }) "FocusGuard can't be uninstalled until your lock ends" else "FocusGuard can't be uninstalled until you turn this off"
+        add(TurnedOn("Uninstall shield", detail, Icons.Outlined.AdminPanelSettings, TurnedOnTarget.PROTECTION))
+    }
+    if (web.alwaysOn) {
+        add(TurnedOn("Always-on VPN", "Set in Android's VPN settings · steps to turn it off are in Lock protection", Icons.Outlined.VpnLock, TurnedOnTarget.PROTECTION))
+    }
+    if (hasGuardian) {
+        add(TurnedOn("Guardian", "Their code can end a lock early or give a break · in Settings", Icons.Outlined.Groups, TurnedOnTarget.SETTINGS))
+    }
+}
+
+fun namesText(names: List<String>): String = when (names.size) {
+    0 -> ""
+    1, 2 -> names.joinToString(" and ")
+    else -> "${names.take(2).joinToString(", ")} and ${names.size - 2} more"
+}
 
 enum class ShieldStatus { OFF, STOPPED, EMPTY, ON }
 
@@ -96,7 +129,6 @@ fun TodayUi.status(): ShieldStatus = when {
 fun TodayScreen(
     ui: TodayUi,
     onTurnOn: () -> Unit,
-    onOpenLegacyInfo: () -> Unit,
     onStartFocus: () -> Unit,
     onExamMode: () -> Unit,
     onBlockApps: () -> Unit,
@@ -104,18 +136,24 @@ fun TodayScreen(
     onWebAction: (WebAction) -> Unit = {},
     onInsights: () -> Unit = {},
     onLocks: () -> Unit = {},
+    onOpen: (TurnedOnTarget) -> Unit = {},
     now: Long = System.currentTimeMillis(),
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        ScreenHeader("Today", subtitle = "Goal: ${goalLabel(ui.goal)}")
+        ScreenHeader("Today")
         val session = ui.session
         if (session != null && ui.health.protecting) FocusHero(session, onStartFocus) else StatusHero(ui, onTurnOn, onBlockApps)
         if (ui.web.needsAction) WebStatusCard(ui.web, ui.web.describe(now, ZoneId.systemDefault(), LocalIs24Hour.current), onWebAction)
-        if (ui.health.legacyInstalled) LegacyCard(onOpenLegacyInfo)
         if (ui.locks.isNotEmpty()) LockSummaryCard(ui.locks, ui.lists, ui.now, onLocks)
+        val turnedOn = ui.turnedOn()
+        if (turnedOn.isNotEmpty()) {
+            SectionCard(title = "Turned on", subtitle = "Tap one to change it or turn it off.") {
+                turnedOn.forEach { item -> NavRow(item.title, item.detail, item.icon, onClick = { onOpen(item.target) }) }
+            }
+        }
         if (ui.vaultCount > 0 && !ui.examRunning) {
             SectionCard {
                 NavRow(
@@ -132,8 +170,8 @@ fun TodayScreen(
             ActionTile("Exam mode", if (ui.examRunning) "Exam lock running" else "Lock in until exams end", Icons.Outlined.School, Modifier.weight(1f), onExamMode)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Block apps", "Apps, services and sites", Icons.Outlined.Block, Modifier.weight(1f), onBlockApps)
-            ActionTile("Guardian", "Friend or parent unlock", Icons.Outlined.Groups, Modifier.weight(1f), onGuardian)
+            ActionTile("Websites", "Filters, strict mode, recently blocked", Icons.Outlined.Language, Modifier.weight(1f)) { onOpen(TurnedOnTarget.WEBSITES) }
+            ActionTile("Guardian", if (ui.hasGuardian) "Set up · manage in Settings" else "Friend or parent unlock", Icons.Outlined.Groups, Modifier.weight(1f), onGuardian)
         }
         SectionCard(title = "You stay in control") {
             PromiseRow(Icons.Outlined.CheckCircle, "No lock running? Uninstall FocusGuard any time.")
@@ -248,21 +286,6 @@ private fun Figure(label: String, value: String, modifier: Modifier = Modifier) 
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-private fun LegacyCard(onOpenLegacyInfo: () -> Unit) {
-    SectionCard(
-        title = "The old FocusGuard app is still installed",
-        subtitle = "Running both wastes battery, and the old app can block Settings while its device admin is on. " +
-            "Remove it from the old app: More → Protection and setup → Remove FocusGuard. If its PIN is lost, see the testing guide.",
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Outlined.WarningAmber, LocalExtraColors.current.warn, MaterialTheme.colorScheme.surface, 36)
-            Spacer(Modifier.width(12.dp))
-            OutlinedButton(onClick = onOpenLegacyInfo, modifier = Modifier.weight(1f)) { Text("Open old app info") }
-        }
     }
 }
 

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
@@ -62,7 +61,6 @@ fun SettingsScreen(
     onThemeChange: (ThemeMode) -> Unit,
     onUninstall: () -> Unit,
     onOpenAccessibility: () -> Unit,
-    onOpenLegacyInfo: () -> Unit,
     web: WebStatus = WebStatus(),
     onOpenWebsites: () -> Unit = {},
     hasGuardian: Boolean = false,
@@ -96,7 +94,7 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         ScreenHeader("Settings")
-        SectionCard(title = "Protection") {
+        SectionCard(title = "Blocking") {
             NavRow(
                 "App blocker",
                 if (health.protecting) "Closes blocked apps as they open" else "Tap to open Accessibility settings",
@@ -104,20 +102,7 @@ fun SettingsScreen(
                 trailing = health.blockerStatus(),
                 onClick = onOpenAccessibility,
             )
-            NavRow("Website blocking", "On-device filter for every browser and app", Icons.Outlined.Language, trailing = web.label(), onClick = onOpenWebsites)
-            NavRow(
-                "Locks",
-                locks.maxByOrNull { it.endsAt ?: Long.MAX_VALUE }?.let { "Locked ${it.untilText(now, ZoneId.systemDefault(), is24h)}" } ?: "Keep lists from being loosened",
-                Icons.Outlined.Lock,
-                trailing = if (locks.isEmpty()) null else "${locks.size} on",
-                onClick = onLocks,
-            )
-            NavRow("Lock protection", "Guards FocusGuard's own screens while a lock runs", Icons.Outlined.AdminPanelSettings, trailing = if (protectionOn) "On" else "Off", onClick = onProtection)
-            if (health.legacyInstalled) {
-                NavRow("Old FocusGuard app found", "Remove it so the two don't fight", Icons.Outlined.WarningAmber, onClick = onOpenLegacyInfo)
-            }
-        }
-        SectionCard(title = "Always open") {
+            NavRow("Website blocking", "Family filter, strict mode and recently blocked sites", Icons.Outlined.Language, trailing = web.label(), onClick = onOpenWebsites)
             NavRow(
                 "Never-blocked apps",
                 when (alwaysAllowed.size) {
@@ -132,8 +117,6 @@ fun SettingsScreen(
                     pickingAllowed = true
                 },
             )
-        }
-        SectionCard(title = "Notifications") {
             SwitchRow(
                 "Hide notifications from blocked apps",
                 "Held back while an app is blocked and shown when the block ends. Calls, alarms, codes and FocusGuard always show.",
@@ -163,15 +146,36 @@ fun SettingsScreen(
                 OutlinedButton(onClick = onOpenNotificationAccess, modifier = Modifier.fillMaxWidth()) { Text("Open notification access") }
             }
         }
-        SectionCard(title = "Guardian") {
+        SectionCard(title = "Locks and protection") {
+            NavRow(
+                "Locks",
+                locks.maxByOrNull { it.endsAt ?: Long.MAX_VALUE }?.let { "Locked ${it.untilText(now, ZoneId.systemDefault(), is24h)} · ways to end early" } ?: "Keep lists from being loosened",
+                Icons.Outlined.Lock,
+                trailing = if (locks.isEmpty()) null else "${locks.size} on",
+                onClick = onLocks,
+            )
+            NavRow(
+                "Lock protection",
+                when {
+                    protectionOn -> "Protecting FocusGuard until your lock ends"
+                    health.deviceAdmin -> "Uninstall shield is on"
+                    else -> "Uninstall shield and Always-on VPN for locks"
+                },
+                Icons.Outlined.AdminPanelSettings,
+                trailing = when {
+                    protectionOn -> "On"
+                    health.deviceAdmin -> "Shield on"
+                    else -> null
+                },
+                onClick = onProtection,
+            )
             if (hasGuardian) {
-                NavRow("Guardian is set up", "Their authenticator app's code ends locks early or gives a break", Icons.Outlined.Groups, trailing = "On")
-                NavRow("Lock activity", "Starts, ends, codes and anything odd during a lock", Icons.Outlined.History, onClick = onGuardianActivity)
+                NavRow("Guardian", "Their authenticator app's code ends locks early or gives a break", Icons.Outlined.Groups, trailing = "On")
                 TextButton(onClick = { confirmRemove = true }) { Text("Remove guardian", color = MaterialTheme.colorScheme.error) }
             } else {
                 NavRow("Add a guardian", "A friend or parent holds a 6-digit unlock code", Icons.Outlined.Groups, onClick = onAddGuardian)
-                NavRow("Lock activity", "Starts, ends and anything odd during a lock", Icons.Outlined.History, onClick = onGuardianActivity)
             }
+            NavRow("Lock activity", "Starts, ends, codes and anything odd during a lock", Icons.Outlined.History, onClick = onGuardianActivity)
         }
         SectionCard(title = "Appearance") {
             val modes = listOf(ThemeMode.DARK to "Dark", ThemeMode.LIGHT to "Light", ThemeMode.SYSTEM to "System")
@@ -189,7 +193,10 @@ fun SettingsScreen(
             }
         }
         if (locks.isEmpty()) {
-            SectionCard(title = "Uninstall FocusGuard", subtitle = "No lock is running, so you can uninstall right now.") {
+            SectionCard(
+                title = "Uninstall FocusGuard",
+                subtitle = if (health.deviceAdmin) "No lock is running. This turns off the uninstall shield, then uninstalls." else "No lock is running, so you can uninstall right now.",
+            ) {
                 OutlinedButton(onClick = onUninstall, modifier = Modifier.fillMaxWidth()) { Text("Uninstall FocusGuard") }
             }
         } else {

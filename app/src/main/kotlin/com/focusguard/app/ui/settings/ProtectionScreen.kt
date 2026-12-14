@@ -85,11 +85,19 @@ fun ProtectionScreen(
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            guarded?.let { "Protected ${it.untilText(now, ZoneId.systemDefault(), is24h)}" } ?: "Protection is off",
+                            when {
+                                guarded != null -> "Protected ${guarded.untilText(now, ZoneId.systemDefault(), is24h)}"
+                                deviceAdmin -> "Uninstall shield is on"
+                                else -> "Not protecting right now"
+                            },
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            if (guarded != null) "A lock with protection is running." else "It turns on with locks that have \"Protect FocusGuard\" switched on.",
+                            when {
+                                guarded != null -> "A lock with protection is running."
+                                deviceAdmin -> "FocusGuard can't be uninstalled until you turn the shield off below."
+                                else -> "Turns on during locks that have \"Protect FocusGuard\" switched on."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -97,24 +105,8 @@ fun ProtectionScreen(
                 }
             }
             SectionCard(
-                title = "Paused while a protected lock runs",
-                subtitle = "FocusGuard only looks at Settings, launcher dialogs and installer screens, and only then. It knows its own screens by its name and description, in any language.",
-            ) {
-                PromiseRow(Icons.Outlined.DeleteForever, "Uninstalling FocusGuard")
-                PromiseRow(Icons.Outlined.Info, "FocusGuard's App info, where it could be force stopped or cleared")
-                PromiseRow(Icons.Outlined.ToggleOff, "Turning off FocusGuard in Accessibility")
-                PromiseRow(Icons.Outlined.AdminPanelSettings, "Turning off FocusGuard's uninstall shield")
-            }
-            SectionCard(title = "Never paused") {
-                PromiseRow(Icons.Outlined.Search, "Settings search and every other setting")
-                PromiseRow(Icons.Outlined.Apps, "Other apps' pages and uninstalls, including the ones exam mode removes")
-                PromiseRow(Icons.Outlined.Security, "Permission and VPN prompts")
-                PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages and camera")
-                PromiseRow(Icons.Outlined.RestartAlt, "If anything ever goes wrong, restarting in safe mode turns FocusGuard off.")
-            }
-            SectionCard(
                 title = "Uninstall shield (Device Admin)",
-                subtitle = "Blocks uninstalling FocusGuard from the home screen, App info and installer while a lock runs. Uses no wipe, lock-screen or password permissions, and turns off automatically when your lock ends.",
+                subtitle = "While it's on, Android won't uninstall FocusGuard from anywhere, including app stores. During a protected lock it can't be turned off, and it turns itself off when that lock ends. It uses no wipe, lock-screen or password permissions.",
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Status", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -139,12 +131,32 @@ fun ProtectionScreen(
                     StatusPill(if (alwaysOn) "On" else "Not seen yet")
                 }
                 Text(
-                    "1. Open VPN settings.\n2. Tap the gear next to FocusGuard.\n3. Turn on Always-on VPN.\n" +
-                        "Leave \"Block connections without VPN\" off, so your internet keeps working when there are no sites to block.",
+                    if (alwaysOn) {
+                        "To turn it off:\n1. Open VPN settings.\n2. Tap the gear next to FocusGuard.\n3. Turn off Always-on VPN."
+                    } else {
+                        "1. Open VPN settings.\n2. Tap the gear next to FocusGuard.\n3. Turn on Always-on VPN.\n" +
+                            "Leave \"Block connections without VPN\" off, so your internet keeps working when there are no sites to block."
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedButton(onClick = onOpenVpnSettings, modifier = Modifier.fillMaxWidth()) { Text("Open VPN settings") }
+            }
+            SectionCard(
+                title = "Paused while a protected lock runs",
+                subtitle = "FocusGuard only looks at Settings, launcher dialogs and installer screens, and only then. It knows its own screens by its name and description, in any language.",
+            ) {
+                PromiseRow(Icons.Outlined.DeleteForever, "Uninstalling FocusGuard")
+                PromiseRow(Icons.Outlined.Info, "FocusGuard's App info, where it could be force stopped or cleared")
+                PromiseRow(Icons.Outlined.ToggleOff, "Turning off FocusGuard in Accessibility")
+                PromiseRow(Icons.Outlined.AdminPanelSettings, "Turning off FocusGuard's uninstall shield")
+            }
+            SectionCard(title = "Never paused") {
+                PromiseRow(Icons.Outlined.Search, "Settings search and every other setting")
+                PromiseRow(Icons.Outlined.Apps, "Other apps' pages and uninstalls, including the ones exam mode removes")
+                PromiseRow(Icons.Outlined.Security, "Permission and VPN prompts")
+                PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages and camera")
+                PromiseRow(Icons.Outlined.RestartAlt, "If anything ever goes wrong, restarting in safe mode turns FocusGuard off.")
             }
             if (debugTools) CaptureCard(capture, onCapture, onShareCapture, onClearCapture)
         }

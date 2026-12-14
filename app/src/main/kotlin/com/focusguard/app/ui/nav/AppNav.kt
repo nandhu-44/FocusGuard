@@ -41,7 +41,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.focusguard.core.model.Blocklist
-import com.focusguard.app.system.Health
 import com.focusguard.app.ui.AppActions
 import com.focusguard.app.ui.AppUiState
 import com.focusguard.app.ui.blocks.BlocklistEditorScreen
@@ -58,6 +57,7 @@ import com.focusguard.app.ui.onboarding.OnboardingScreen
 import com.focusguard.app.ui.settings.SettingsScreen
 import com.focusguard.app.ui.today.TodayScreen
 import com.focusguard.app.ui.today.TodayUi
+import com.focusguard.app.ui.today.TurnedOnTarget
 import com.focusguard.app.ui.web.WebAction
 import com.focusguard.app.ui.web.WebsitesScreen
 import kotlinx.serialization.Serializable
@@ -146,7 +146,6 @@ fun MainScaffold(
             composable<TodayRoute> {
                 TodayScreen(
                     ui = TodayUi(
-                        goal = state.config.goal,
                         health = state.health,
                         hasBlocks = state.config.blocklists.any { it.enabled && !it.isEmpty },
                         blockedNow = state.blockedNow,
@@ -159,16 +158,25 @@ fun MainScaffold(
                         now = state.now,
                         vaultCount = state.vault.size,
                         examRunning = state.runningExam != null,
+                        hideNotifications = state.config.hideNotifications,
+                        hasGuardian = state.hasGuardian,
                     ),
                     onTurnOn = actions.onOpenAccessibility,
-                    onOpenLegacyInfo = { actions.onOpenAppInfo(Health.LEGACY_PACKAGE) },
                     onStartFocus = { navController.openTab(Tab.FOCUS) },
                     onExamMode = { navController.navigate(ExamRoute) },
                     onBlockApps = { navController.openTab(Tab.BLOCKS) },
-                    onGuardian = { navController.openTab(Tab.SETTINGS) },
+                    onGuardian = { if (state.hasGuardian) navController.openTab(Tab.SETTINGS) else navController.navigate(PairingRoute) },
                     onWebAction = { actions.handle(it) },
                     onInsights = { navController.navigate(InsightsRoute) },
                     onLocks = { navController.navigate(LocksRoute) },
+                    onOpen = { target ->
+                        when (target) {
+                            TurnedOnTarget.BLOCKS -> navController.openTab(Tab.BLOCKS)
+                            TurnedOnTarget.WEBSITES -> navController.navigate(WebsitesRoute)
+                            TurnedOnTarget.SETTINGS -> navController.openTab(Tab.SETTINGS)
+                            TurnedOnTarget.PROTECTION -> navController.navigate(ProtectionRoute)
+                        }
+                    },
                 )
             }
             composable<BlocksRoute> {
@@ -183,6 +191,10 @@ fun MainScaffold(
                     breaks = LockMachine.breakWindows(state.runtime, state.now).mapValues { it.value.end },
                     now = state.now,
                     onLock = { navController.navigate(LockSetupRoute()) },
+                    activeLocks = state.activeLocks,
+                    onLocks = { navController.navigate(LocksRoute) },
+                    web = state.web,
+                    onWebsites = { navController.navigate(WebsitesRoute) },
                 )
             }
             composable<EditorRoute> { backStackEntry ->
@@ -329,7 +341,6 @@ fun MainScaffold(
                     onThemeChange = actions.onThemeChange,
                     onUninstall = actions.onUninstall,
                     onOpenAccessibility = actions.onOpenAccessibility,
-                    onOpenLegacyInfo = { actions.onOpenAppInfo(Health.LEGACY_PACKAGE) },
                     web = state.web,
                     onOpenWebsites = { navController.navigate(WebsitesRoute) },
                     hasGuardian = state.hasGuardian,

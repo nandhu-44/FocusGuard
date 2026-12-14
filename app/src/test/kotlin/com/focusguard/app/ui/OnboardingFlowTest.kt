@@ -90,7 +90,8 @@ class OnboardingFlowTest {
         compose.setContent {
             FocusGuardTheme { AppRoot(AppUiState(Config(onboardingDone = true, goal = Goal.DAILY_GUARD)), "2.0.0-test", AppActions()) }
         }
-        compose.onNodeWithText("Goal: Daily guard").assertIsDisplayed()
+        compose.onNodeWithText("Today so far").assertIsDisplayed()
+        compose.onNodeWithText("Goal:", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Blocks").performClick()
         compose.onNodeWithText("Nothing blocked yet").assertIsDisplayed()
         compose.onNodeWithText("Focus").performClick()

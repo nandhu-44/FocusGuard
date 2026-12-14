@@ -124,7 +124,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         graph.vpnController.sync()
         viewModelScope.launch(Dispatchers.IO) {
             graph.essentials.refresh()
-            val read = Health.read(graph.appContext, graph.installedApps)
+            val read = Health.read(graph.appContext)
             val hiding = graph.configStore.config.first().hideNotifications
             if (hiding && read.notificationAccess && !NotificationHider.listening.value) NotificationHider.rebind(graph.appContext)
             health.value = read

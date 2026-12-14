@@ -174,7 +174,7 @@ class ScreenshotTest {
         OnboardingScreen(installed, true, true, {}, {}, { _, _ -> }, 2, Goal.EXAM_LOCK_IN)
     }
     @Test fun todayOn() = main("04_today_on", Tab.TODAY, ready)
-    @Test fun todayOff() = main("04_today_off", Tab.TODAY, ready, health = HealthState(legacyInstalled = true))
+    @Test fun todayOff() = main("04_today_off", Tab.TODAY, ready, health = HealthState())
     @Test fun todayLight() = main("04_today_on_light", Tab.TODAY, ready, ThemeMode.LIGHT)
     @Test fun blocks() = main("05_blocks", Tab.BLOCKS, ready)
     @Test fun blocksEmpty() = main("05_blocks_empty", Tab.BLOCKS, Config(onboardingDone = true))
@@ -373,6 +373,6 @@ class ScreenshotTest {
         )
     }
 
-    @Test fun settings() = main("09_settings", Tab.SETTINGS, ready, health = healthy.copy(legacyInstalled = true))
+    @Test fun settings() = main("09_settings", Tab.SETTINGS, ready, health = healthy)
     @Test fun settingsLight() = main("09_settings_light", Tab.SETTINGS, ready, ThemeMode.LIGHT)
 }
