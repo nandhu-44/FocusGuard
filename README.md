@@ -35,7 +35,7 @@ If there's enough interest, FocusGuard may become fully open source and come to 
 
 Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44/FocusGuard/releases) and open it on your phone. FocusGuard requires Android 8.0 or later.
 
-FocusGuard's app blocker only sees which app opens, never what's on your screen. Some payment apps, like Google Pay, refuse to work while an app that can read the screen is on, so the part of FocusGuard that does, FocusGuard Protection, only runs during protected locks.
+**Known issue with UPI and payment apps:** some payment and banking apps (such as Google Pay and super.money) block access or refuse payments while any third-party Accessibility service is enabled, even though FocusGuard's app blocker only sees which app opens and never reads your screen. Until a non-Accessibility option is ready, use another UPI app or turn FocusGuard's Accessibility switches off (Google Pay also requires a phone restart afterward).
 
 On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
 
@@ -57,4 +57,6 @@ The APK is written to `app/build/outputs/apk/debug/`. `core/` holds the pure Kot
 
 ## License
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). FocusGuard is source-available: free to use, fork, and modify for personal and noncommercial use. Commercial use needs written permission from the author. See [NOTICE](NOTICE).
+[PolyForm Noncommercial License 1.0.0](LICENSE). FocusGuard is source-available: free to use, inspect, fork, and modify for personal and noncommercial use.
+
+FocusGuard exists to keep focus tools free, local, and private, with no subscriptions, ads, or tracking. The code is public so anyone can audit or customize it, while the noncommercial license prevents third parties from repackaging and selling it. Commercial use requires written permission from the author. See [NOTICE](NOTICE).
