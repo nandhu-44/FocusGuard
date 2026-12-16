@@ -56,6 +56,7 @@ class FocusTileService : TileService() {
         graph.watchController.sync()
         graph.scope.launch(Dispatchers.Main) {
             val config = loadedConfig(graph)
+            if (config != null) graph.watchController.sync(config)
             val session = withTimeoutOrNull(LOAD_TIMEOUT_MS) { graph.stateStore.state.first() }?.session
             val running = session?.isActiveAt(graph.now()) == true
             when (val action = FocusTile.action(config, running)) {
