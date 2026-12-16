@@ -176,6 +176,13 @@ fun BlocklistEditorScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
+            OutlinedTextField(
+                value = draft.note,
+                onValueChange = { draft = draft.copy(note = it.take(Blocklist.MAX_NOTE)) },
+                label = { Text("Reminder note (optional)") },
+                supportingText = { Text("Shown on the block screen, like \"Finish the essay first\". ${draft.note.length}/${Blocklist.MAX_NOTE}") },
+                modifier = Modifier.fillMaxWidth(),
+            )
             WhenSection(draft.activation, is24h, websitesOnly = draft.apps.isEmpty() && draft.services.isEmpty() && draft.domains.isNotEmpty()) {
                 draft = draft.copy(activation = it)
             }

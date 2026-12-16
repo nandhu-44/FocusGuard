@@ -1,5 +1,16 @@
 package com.focusguard.app.ui.focus
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material.icons.outlined.Delete
+import java.util.UUID
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.focusguard.core.model.FocusPreset
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -114,6 +125,8 @@ private val PrefsSaver: Saver<FocusPrefs, String> = Saver(
 private val presets = listOf(15, 25, 45, 60, 90)
 private const val STEP_MINUTES = 5
 private const val HOLD_MS = 2_000
+private const val HOUR_MS = 3_600_000L
+private val RING_SIZE = 220.dp
 
 @Composable
 fun FocusScreen(
@@ -135,6 +148,9 @@ fun FocusScreen(
     onLocks: () -> Unit = {},
     onExam: () -> Unit = {},
     examRunning: Boolean = false,
+    onSavePreset: (FocusPreset) -> Unit = {},
+    onRenamePreset: (String, String) -> Unit = { _, _ -> },
+    onDeletePreset: (String) -> Unit = {},
 ) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -144,7 +160,7 @@ fun FocusScreen(
         if (session != null) {
             ActiveSession(session, focusApps, onStop, onExtend, onLaunch, sessionLocked, hasGuardian, onAskGuardian, onLocks)
         } else {
-            SessionSetup(config, apps, appsLoaded, essentials, labels, onLoadApps, onStart, hasGuardian)
+            SessionSetup(config, apps, appsLoaded, essentials, labels, onLoadApps, onStart, hasGuardian, onSavePreset, onRenamePreset, onDeletePreset)
         }
         SectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -226,13 +242,25 @@ private fun ActiveSession(
                     )
                 }
             }
-            Text(
-                TimeText.countdown(session.remainingMs(now)),
-                style = TimerStyle,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${TimeText.durationMs(session.remainingMs(now))} left" },
-            )
+            val remaining = session.remainingMs(now)
+            val fraction = if (session.lengthMs > 0) (remaining.toFloat() / session.lengthMs).coerceIn(0f, 1f) else 0f
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(RING_SIZE), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { fraction },
+                        modifier = Modifier.fillMaxSize(),
+                        strokeWidth = 10.dp,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                    Text(
+                        TimeText.countdown(remaining),
+                        style = if (remaining >= HOUR_MS) TimerStyle.copy(fontSize = 40.sp) else TimerStyle,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { contentDescription = "${TimeText.durationMs(remaining)} left" },
+                    )
+                }
+            }
             Text(
                 "Ends ${TimeText.until(session.endsAt, now, ZoneId.systemDefault(), is24h)}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -275,8 +303,67 @@ private fun ActiveSession(
 }
 
 @Composable
+private fun SavePresetDialog(suggestion: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var name by rememberSaveable { mutableStateOf(suggestion) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("Save as preset") },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(FocusPreset.MAX_NAME) },
+                label = { Text("Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = { TextButton(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun EditPresetsDialog(presets: List<FocusPreset>, onRename: (String, String) -> Unit, onDelete: (String) -> Unit, onDone: () -> Unit) {
+    val names = remember { mutableStateMapOf<String, String>().apply { presets.forEach { put(it.id, it.name) } } }
+    AlertDialog(
+        onDismissRequest = onDone,
+        modifier = Modifier.padding(horizontal = 24.dp).widthIn(max = 560.dp),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text("Your presets") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                presets.forEach { preset ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            value = names[preset.id].orEmpty(),
+                            onValueChange = { names[preset.id] = it.take(FocusPreset.MAX_NAME) },
+                            label = { Text(TimeText.duration(preset.minutes)) },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(onClick = {
+                            names.remove(preset.id)
+                            onDelete(preset.id)
+                        }) { Icon(Icons.Outlined.Delete, contentDescription = "Delete ${preset.name}") }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                presets.forEach { preset -> names[preset.id]?.let { if (it.isNotBlank() && it != preset.name) onRename(preset.id, it) } }
+                onDone()
+            }) { Text("Done") }
+        },
+    )
+}
+
+@Composable
 fun HoldToStopButton(onStop: () -> Unit, modifier: Modifier = Modifier) {
     val progress = remember { Animatable(0f) }
+    val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
     val track = MaterialTheme.colorScheme.errorContainer
@@ -298,8 +385,10 @@ fun HoldToStopButton(onStop: () -> Unit, modifier: Modifier = Modifier) {
             }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     val hold = scope.launch {
                         progress.animateTo(1f, tween(HOLD_MS, easing = LinearEasing))
+                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onStop()
                     }
                     tryAwaitRelease()
@@ -338,13 +427,35 @@ private fun SessionSetup(
     onLoadApps: () -> Unit,
     onStart: (FocusPrefs, String) -> Unit,
     hasGuardian: Boolean,
+    onSavePreset: (FocusPreset) -> Unit,
+    onRenamePreset: (String, String) -> Unit,
+    onDeletePreset: (String) -> Unit,
 ) {
     var prefs by rememberSaveable(stateSaver = PrefsSaver) { mutableStateOf(config.focus) }
+    var saving by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val saved = config.focus.presets
     var goal by rememberSaveable { mutableStateOf("") }
     var picking by remember { mutableStateOf(false) }
     val names = remember(apps, labels) { labels + apps.associate { it.pkg to it.label } }
     val blockedBy = remember(config) { config.listsBlocking() }
     SectionCard(title = "Start a focus session", subtitle = "Block your distractions, or allow only the apps you need, for a set time.") {
+        if (saved.isNotEmpty()) {
+            Text("Your presets", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                saved.forEach { preset ->
+                    FilterChip(
+                        selected = preset.matches(prefs),
+                        onClick = {
+                            prefs = prefs.apply(preset)
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        },
+                        label = { Text(preset.name) },
+                    )
+                }
+            }
+        }
         Text("How long", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             presets.forEach { minutes ->
@@ -448,7 +559,10 @@ private fun SessionSetup(
             }
         }
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) { prefs = prefs.copy(locked = !prefs.locked) },
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Switch) {
+                prefs = prefs.copy(locked = !prefs.locked)
+                haptics.performHapticFeedback(if (prefs.locked) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+            },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -470,10 +584,17 @@ private fun SessionSetup(
             modifier = Modifier.fillMaxWidth(),
         )
         Button(
-            onClick = { onStart(prefs, goal) },
+            onClick = {
+                if (prefs.locked) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                onStart(prefs, goal)
+            },
             enabled = prefs.canStart(config),
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text("Start ${TimeText.duration(prefs.minutes)} session") }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { saving = true }, enabled = saved.size < FocusPrefs.MAX_PRESETS) { Text("Save as preset") }
+            if (saved.isNotEmpty()) TextButton(onClick = { editing = true }) { Text("Edit presets") }
+        }
         Text(
             when {
                 !prefs.locked -> "You can stop early by holding the stop button for 2 seconds."
@@ -484,6 +605,19 @@ private fun SessionSetup(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Normal,
         )
+    }
+    if (saving) {
+        SavePresetDialog(
+            suggestion = TimeText.duration(prefs.minutes) + if (prefs.allowOnly) " allow only" else " focus",
+            onSave = { name ->
+                saving = false
+                onSavePreset(FocusPreset.from(UUID.randomUUID().toString(), name, prefs))
+            },
+            onDismiss = { saving = false },
+        )
+    }
+    if (editing) {
+        EditPresetsDialog(saved, onRename = onRenamePreset, onDelete = onDeletePreset, onDone = { editing = false })
     }
     if (picking) {
         AppPickerDialog(

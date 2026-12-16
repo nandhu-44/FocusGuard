@@ -1,5 +1,7 @@
 package com.focusguard.app.ui.nav
 
+import com.focusguard.core.model.Templates
+import com.focusguard.core.model.ListTemplate
 import android.os.Build
 import com.focusguard.app.ui.theme.dynamicColorAvailable
 import com.focusguard.app.system.Diagnostics
@@ -67,7 +69,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object BlocksRoute
 @Serializable data object FocusRoute
 @Serializable data object SettingsRoute
-@Serializable data class EditorRoute(val id: String = "")
+@Serializable data class EditorRoute(val id: String = "", val template: String = "")
 @Serializable data object WebsitesRoute
 @Serializable data object InsightsRoute
 @Serializable data object LocksRoute
@@ -110,6 +112,11 @@ fun AppRoot(
             initialGoal = state.config.goal,
             webConsented = state.web.consented,
             onAllowWebBlocking = actions.onTurnOnWebBlocking,
+            health = state.health,
+            onChooseEngine = actions.onSetAppBlocking,
+            onOpenUsageAccess = actions.onOpenUsageAccess,
+            onOpenOverlay = actions.onOpenOverlaySettings,
+            onBattery = actions.onRequestBatteryUnrestricted,
         )
     } else {
         MainScaffold(state, versionName, actions, if (jump == Jump.FOCUS) Tab.FOCUS else startTab, jump = jump, onJumped = onJumped)
@@ -178,6 +185,7 @@ fun MainScaffold(
                             TurnedOnTarget.WEBSITES -> navController.navigate(WebsitesRoute)
                             TurnedOnTarget.SETTINGS -> navController.openTab(Tab.SETTINGS)
                             TurnedOnTarget.PROTECTION -> navController.navigate(ProtectionRoute)
+                            TurnedOnTarget.APP_BLOCKING -> navController.navigate(AppBlockingRoute)
                         }
                     },
                 )
@@ -198,12 +206,16 @@ fun MainScaffold(
                     onLocks = { navController.navigate(LocksRoute) },
                     web = state.web,
                     onWebsites = { navController.navigate(WebsitesRoute) },
+                    onNewFromTemplate = { navController.navigate(EditorRoute(template = it.name)) },
                 )
             }
             composable<EditorRoute> { backStackEntry ->
                 val route = backStackEntry.toRoute<EditorRoute>()
                 val existing = state.config.blocklist(route.id)
-                val initial = existing ?: Blocklist(id = "", name = if (state.config.blocklists.isEmpty()) "Distractions" else "New list")
+                val template = ListTemplate.entries.firstOrNull { it.name == route.template }
+                val initial = existing
+                    ?: template?.let { Templates.build(it, state.servicePackages.values.toSet()) }
+                    ?: Blocklist(id = "", name = if (state.config.blocklists.isEmpty()) "Distractions" else "New list")
                 BlocklistEditorScreen(
                     initial = initial,
                     isNew = existing == null,
@@ -244,6 +256,9 @@ fun MainScaffold(
                     onLocks = { navController.navigate(LocksRoute) },
                     onExam = { navController.navigate(ExamRoute) },
                     examRunning = state.runningExam != null,
+                    onSavePreset = actions.onSaveFocusPreset,
+                    onRenamePreset = actions.onRenameFocusPreset,
+                    onDeletePreset = actions.onDeleteFocusPreset,
                 )
             }
             composable<ExamRoute> {

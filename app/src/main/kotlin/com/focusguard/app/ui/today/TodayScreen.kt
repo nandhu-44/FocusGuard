@@ -1,5 +1,19 @@
 package com.focusguard.app.ui.today
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import com.focusguard.app.ui.components.NavRow
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.foundation.layout.Arrangement
@@ -79,14 +93,14 @@ data class TodayUi(
     val hasGuardian: Boolean = false,
 )
 
-data class TurnedOn(val title: String, val detail: String, val icon: ImageVector, val target: TurnedOnTarget)
+data class TurnedOn(val title: String, val detail: String, val icon: ImageVector, val target: TurnedOnTarget, val short: String = title)
 
-enum class TurnedOnTarget { BLOCKS, WEBSITES, SETTINGS, PROTECTION }
+enum class TurnedOnTarget { BLOCKS, WEBSITES, SETTINGS, PROTECTION, APP_BLOCKING }
 
 fun TodayUi.turnedOn(): List<TurnedOn> = buildList {
     val on = lists.filter { it.enabled && !it.isEmpty }
     if (on.isNotEmpty()) {
-        add(TurnedOn("Block lists", namesText(on.map { it.name }) + " · switch each one on or off in Blocks", Icons.Outlined.Block, TurnedOnTarget.BLOCKS))
+        add(TurnedOn("Block lists", namesText(on.map { it.name }) + " · switch each one on or off in Blocks", Icons.Outlined.Block, TurnedOnTarget.BLOCKS, plural(on.size, "list")))
     }
     if (web.state in setOf(WebState.ON, WebState.STARTING, WebState.WAITING)) {
         val parts = listOfNotNull(
@@ -94,23 +108,26 @@ fun TodayUi.turnedOn(): List<TurnedOn> = buildList {
             "Custom DNS".takeIf { web.customDns > 0 },
             "Strict mode".takeIf { web.strict },
         )
-        add(TurnedOn("Website blocking", parts.joinToString(" · "), Icons.Outlined.Language, TurnedOnTarget.WEBSITES))
+        add(TurnedOn("Website blocking", parts.joinToString(" · "), Icons.Outlined.Language, TurnedOnTarget.WEBSITES, "Websites"))
     }
     if (hideNotifications) {
-        add(TurnedOn("Hiding notifications", "From apps that are blocked right now · in Settings", Icons.Outlined.NotificationsPaused, TurnedOnTarget.SETTINGS))
+        add(TurnedOn("Hiding notifications", "From apps that are blocked right now · in Settings", Icons.Outlined.NotificationsPaused, TurnedOnTarget.SETTINGS, "Quiet alerts"))
     }
     if (health.protectionOn) {
-        add(TurnedOn("FocusGuard Protection", "Covers FocusGuard's own settings during your lock · turns itself off when it ends", Icons.Outlined.Shield, TurnedOnTarget.PROTECTION))
+        add(TurnedOn("FocusGuard Protection", "Covers FocusGuard's own settings during your lock · turns itself off when it ends", Icons.Outlined.Shield, TurnedOnTarget.PROTECTION, "Protection"))
     }
     if (health.deviceAdmin) {
         val detail = if (locks.any { it.guard }) "FocusGuard can't be uninstalled until your lock ends" else "FocusGuard can't be uninstalled until you turn this off"
-        add(TurnedOn("Uninstall shield", detail, Icons.Outlined.AdminPanelSettings, TurnedOnTarget.PROTECTION))
+        add(TurnedOn("Uninstall shield", detail, Icons.Outlined.AdminPanelSettings, TurnedOnTarget.PROTECTION, "Shield"))
     }
     if (web.alwaysOn) {
-        add(TurnedOn("Always-on VPN", "Set in Android's VPN settings · steps to turn it off are in Lock protection", Icons.Outlined.VpnLock, TurnedOnTarget.PROTECTION))
+        add(TurnedOn("Always-on VPN", "Set in Android's VPN settings · steps to turn it off are in Lock protection", Icons.Outlined.VpnLock, TurnedOnTarget.PROTECTION, "Always-on"))
     }
     if (hasGuardian) {
         add(TurnedOn("Guardian", "Their code can end a lock early or give a break · in Settings", Icons.Outlined.Groups, TurnedOnTarget.SETTINGS))
+    }
+    if (health.usageEngine) {
+        add(TurnedOn("Payment-app friendly blocking", "Closes blocked apps without Accessibility, so payment apps keep working", Icons.Outlined.Payments, TurnedOnTarget.APP_BLOCKING, "Payment-app friendly"))
     }
 }
 
@@ -151,20 +168,20 @@ fun TodayScreen(
         ScreenHeader("Today")
         val session = ui.session
         if (session != null && ui.health.protecting) FocusHero(session, onStartFocus) else StatusHero(ui, onTurnOn, onBlockApps)
+        val turnedOn = ui.turnedOn()
+        if (turnedOn.isNotEmpty()) StatusPills(turnedOn, onOpen)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionTile("Start focus", "Only the apps you choose", Icons.Outlined.Timer, Modifier.weight(1f), onStartFocus)
+            ActionTile("Exam mode", if (ui.examRunning) "Exam lock running" else "Lock in until exams end", Icons.Outlined.School, Modifier.weight(1f), onExamMode)
+        }
         if (ui.web.needsAction) WebStatusCard(ui.web, ui.web.describe(now, ZoneId.systemDefault(), LocalIs24Hour.current), onWebAction)
         if (ui.locks.isNotEmpty()) LockSummaryCard(ui.locks, ui.lists, ui.now, onLocks)
-        if (ui.locks.any { it.guard } && !ui.health.protectionOn) {
+        if (ui.locks.any { it.guard } && !ui.health.protectionOn && !ui.health.usageEngine) {
             SectionCard(
                 title = "Finish protecting your lock",
                 subtitle = "Switch on FocusGuard Protection in Accessibility. It turns itself off when the lock ends. Some payment apps, like Google Pay, may refuse payments while it's on.",
             ) {
                 Button(onClick = onOpenProtectionSettings, modifier = Modifier.fillMaxWidth()) { Text("Switch on FocusGuard Protection") }
-            }
-        }
-        val turnedOn = ui.turnedOn()
-        if (turnedOn.isNotEmpty()) {
-            SectionCard(title = "Turned on", subtitle = "Tap one to change it or turn it off.") {
-                turnedOn.forEach { item -> NavRow(item.title, item.detail, item.icon, onClick = { onOpen(item.target) }) }
             }
         }
         if (ui.vaultCount > 0 && !ui.examRunning) {
@@ -179,10 +196,6 @@ fun TodayScreen(
         }
         UsageCard(ui.today, onInsights)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Start focus", "Only the apps you choose", Icons.Outlined.Timer, Modifier.weight(1f), onStartFocus)
-            ActionTile("Exam mode", if (ui.examRunning) "Exam lock running" else "Lock in until exams end", Icons.Outlined.School, Modifier.weight(1f), onExamMode)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionTile("Websites", "Filters, strict mode, recently blocked", Icons.Outlined.Language, Modifier.weight(1f)) { onOpen(TurnedOnTarget.WEBSITES) }
             ActionTile("Guardian", if (ui.hasGuardian) "Set up · manage in Settings" else "Friend or parent unlock", Icons.Outlined.Groups, Modifier.weight(1f), onGuardian)
         }
@@ -191,6 +204,45 @@ fun TodayScreen(
             PromiseRow(Icons.Outlined.LockClock, "Every lock ends on time and has an emergency exit.")
             PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages, camera and Settings always work.")
         }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StatusPills(items: List<TurnedOn>, onOpen: (TurnedOnTarget) -> Unit) {
+    var details by remember { mutableStateOf(false) }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        items.forEach { item ->
+            AssistChip(
+                onClick = { onOpen(item.target) },
+                label = { Text(item.short) },
+                leadingIcon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+                modifier = Modifier.semantics { contentDescription = "${item.title} is on. ${item.detail}" },
+            )
+        }
+        AssistChip(
+            onClick = { details = true },
+            label = { Text("What's on") },
+            leadingIcon = { Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(AssistChipDefaults.IconSize)) },
+        )
+    }
+    if (details) {
+        AlertDialog(
+            onDismissRequest = { details = false },
+            title = { Text("Turned on") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Tap one to change it or turn it off.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    items.forEach { item ->
+                        NavRow(item.title, item.detail, item.icon, onClick = {
+                            details = false
+                            onOpen(item.target)
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { details = false }) { Text("Close") } },
+        )
     }
 }
 
@@ -246,7 +298,7 @@ private fun StatusHero(ui: TodayUi, onTurnOn: () -> Unit, onBlockApps: () -> Uni
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Mascot(content.pose, 72.dp)
+                Mascot(content.pose, 56.dp)
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(content.title, style = MaterialTheme.typography.titleLarge)

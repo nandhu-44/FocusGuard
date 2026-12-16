@@ -50,6 +50,7 @@ class ArchitectureTest {
                     "android.permission.BIND_VPN_SERVICE",
                     "android.permission.BIND_NOTIFICATION_LISTENER_SERVICE",
                     "android.permission.BIND_DEVICE_ADMIN",
+                    "android.permission.BIND_QUICK_SETTINGS_TILE",
                 ),
                 "$name is exported without a system-only permission",
             )

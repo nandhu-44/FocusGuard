@@ -133,6 +133,9 @@ class MainActivity : ComponentActivity() {
             onOpenOverlaySettings = { Health.openOverlaySettings(this) },
             onRequestBatteryUnrestricted = { Health.requestBatteryUnrestricted(this) },
             onRestartWatcher = viewModel::restartWatcher,
+            onSaveFocusPreset = viewModel::saveFocusPreset,
+            onRenameFocusPreset = viewModel::renameFocusPreset,
+            onDeleteFocusPreset = viewModel::deleteFocusPreset,
         )
         jump = jumpFrom(intent)
         if (savedInstanceState == null) handleUninstall(intent)

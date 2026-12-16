@@ -41,7 +41,7 @@ class FocusController(
         val now = clock()
         if (LockMachine.sessionLock(stateStore.state.first(), now) != null) return@launch
         val started = FocusSession.start(newId(), now, prefs.minutes, prefs.sessionLists(config), prefs.allowedApps.takeIf { prefs.allowOnly }, goal)
-        configStore.update { it.copy(focus = prefs) }
+        configStore.update { it.copy(focus = prefs.copy(presets = it.focus.presets)) }
         stateStore.update { it.copy(session = started) }
         scheduleEnd(started)
         FocusNotifications.showOngoing(context, started, now)

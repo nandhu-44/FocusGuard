@@ -15,6 +15,7 @@ import com.focusguard.app.vpn.DnsVpnService
 import com.focusguard.app.vpn.SystemEventReceiver
 import com.focusguard.app.vpn.VpnAlarmReceiver
 import com.focusguard.app.watch.AppWatchService
+import com.focusguard.app.tile.FocusTileService
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -80,6 +81,12 @@ class MergedManifestTest {
         assertFalse(service.exported)
         assertEquals(null, service.permission)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, service.foregroundServiceType)
+    }
+
+    @Test fun theFocusTileIsBoundOnlyByTheSystem() {
+        val service = info().services.orEmpty().single { it.name == FocusTileService::class.java.name }
+        assertEquals("android.permission.BIND_QUICK_SETTINGS_TILE", service.permission)
+        assertTrue(service.exported)
     }
 
     @Test fun notificationHidingIsBoundOnlyByTheSystem() {

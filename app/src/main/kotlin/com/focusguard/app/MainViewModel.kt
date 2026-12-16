@@ -1,5 +1,6 @@
 package com.focusguard.app
 
+import com.focusguard.core.model.FocusPreset
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -154,7 +155,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAlwaysAllowed(packages: Set<String>) = guarded("Change never-blocked apps?") { it.copy(alwaysAllowed = packages) }
 
-    fun saveBlocklist(list: Blocklist, onSaved: () -> Unit = {}) = guarded("Save \"${list.name}\"?", onSaved) { it.save(list, ::newId) }
+    fun saveBlocklist(list: Blocklist, onSaved: () -> Unit = {}) = guarded("Save \"${list.name}\"?", onSaved) { it.save(list.withNote(list.note), ::newId) }
 
     fun deleteBlocklist(id: String, onDeleted: () -> Unit = {}) = guarded("Delete this list?", onDeleted) { it.remove(id) }
 
@@ -293,6 +294,12 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         }
 
     fun dismissDnsNotice() = update { it.copy(dnsNotice = false) }
+
+    fun saveFocusPreset(preset: FocusPreset) = update { it.copy(focus = it.focus.withPreset(preset)) }
+
+    fun renameFocusPreset(id: String, name: String) = update { it.copy(focus = it.focus.renamePreset(id, name)) }
+
+    fun deleteFocusPreset(id: String) = update { it.copy(focus = it.focus.withoutPreset(id)) }
 
     fun startFocus(prefs: FocusPrefs, goal: String) {
         viewModelScope.launch {
