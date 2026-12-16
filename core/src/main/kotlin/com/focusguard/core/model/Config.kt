@@ -1,6 +1,5 @@
 package com.focusguard.core.model
 
-import com.focusguard.core.net.DnsProvider
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -25,8 +24,9 @@ data class Config(
     val focus: FocusPrefs = FocusPrefs(),
     val dynamicColor: Boolean = false,
     val hideNotifications: Boolean = false,
-    val dnsProvider: DnsProvider = DnsProvider.NETWORK,
     val appBlocking: AppBlocking = AppBlocking.ACCESSIBILITY,
+    val customDns: CustomDns = CustomDns(),
+    val dnsNotice: Boolean = false,
 ) {
     fun blocklist(id: String): Blocklist? = blocklists.firstOrNull { it.id == id }
 
@@ -49,7 +49,7 @@ data class Config(
     }
 
     companion object {
-        const val CURRENT_SCHEMA = 1
+        const val CURRENT_SCHEMA = 2
         const val DEFAULT_LIST_NAME = "Distractions"
     }
 }

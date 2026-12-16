@@ -76,18 +76,31 @@ object Poll {
 object Upstreams {
     const val MAX_NETWORK = 3
 
-    val FALLBACK: List<InetAddress> by lazy { listOf(Tunnel.literal("1.1.1.1"), Tunnel.literal("8.8.8.8")) }
-
-    fun choose(provider: DnsProvider, network: List<InetAddress>?): List<InetAddress> {
+    fun choose(custom: List<InetAddress>, network: List<InetAddress>?, captive: Boolean = false): List<InetAddress> {
         val own = network?.filterNot { it in Tunnel.dnsServers }
         return when {
-            provider.filters && !own.isNullOrEmpty() && own.all { it is Inet6Address } -> provider.addresses.sortedBy { it !is Inet6Address }
-            provider.filters -> provider.addresses
-            own == null -> emptyList()
-            else -> own.take(MAX_NETWORK).ifEmpty { FALLBACK }
+            captive || custom.isEmpty() -> own?.take(MAX_NETWORK).orEmpty()
+            !own.isNullOrEmpty() && own.all { it is Inet6Address } -> custom.sortedBy { it !is Inet6Address }
+            else -> custom
         }
     }
 
+    fun forced(custom: List<InetAddress>, captive: Boolean): Boolean = custom.isNotEmpty() && !captive
+
     fun forQuery(resolver: InetAddress?, servers: List<InetAddress>, forced: Boolean): List<InetAddress> =
         if (resolver == null || forced) servers else listOf(resolver)
+}
+
+class EmptyUpstreamGuard(private val intervalMs: Long = INTERVAL_MS) {
+    private var last = Long.MIN_VALUE
+
+    fun due(now: Long): Boolean {
+        if (last != Long.MIN_VALUE && now - last in 0 until intervalMs) return false
+        last = now
+        return true
+    }
+
+    companion object {
+        const val INTERVAL_MS = 2_000L
+    }
 }

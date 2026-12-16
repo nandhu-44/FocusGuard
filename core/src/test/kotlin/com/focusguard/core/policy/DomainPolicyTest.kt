@@ -8,7 +8,7 @@ import com.focusguard.core.model.DayUsage
 import com.focusguard.core.model.FocusSession
 import com.focusguard.core.model.TimeRange
 import com.focusguard.core.model.WeeklySchedule
-import com.focusguard.core.net.DnsProvider
+import com.focusguard.core.model.CustomDns
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -111,12 +111,12 @@ class DomainPolicyTest {
     }
 
     @Test fun aFamilyFilterAloneStillKeepsBrowsersOffTheirOwnEncryptedDns() {
-        val family = DomainPolicy.compile(Config(dnsProvider = DnsProvider.CLOUDFLARE_FAMILY), emptySet(), zone)
+        val family = DomainPolicy.compile(Config(customDns = CustomDns(listOf("10.0.0.53"))), emptySet(), zone)
         listOf("use-application-dns.net", "mozilla.cloudflare-dns.com", "dns.google", "family.adguard-dns.com")
             .forEach { assertEquals(DnsVerdict.Block(null), family.decide(it, at(12)), it) }
         assertEquals(DnsVerdict.Allow(clampTtl = false), family.decide("example.com", at(12)))
         assertEquals(DnsVerdict.Allow(clampTtl = false), family.decide("connectivitycheck.gstatic.com", at(12)))
-        val waiting = DomainPolicy.compile(Config(blocklists = listOf(Blocklist("w", "Work", services = setOf("reddit"), activation = work)), dnsProvider = DnsProvider.ADGUARD_FAMILY), emptySet(), zone)
+        val waiting = DomainPolicy.compile(Config(blocklists = listOf(Blocklist("w", "Work", services = setOf("reddit"), activation = work)), customDns = CustomDns(listOf("10.0.0.53"))), emptySet(), zone)
         assertTrue(waiting.blocks("use-application-dns.net", at(20)))
         assertFalse(waiting.blocks("reddit.com", at(20)))
         assertFalse(DomainPolicy.compile(Config(), emptySet(), zone).blocks("use-application-dns.net"))

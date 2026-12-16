@@ -1,5 +1,6 @@
 package com.focusguard.app.vpn
 
+import com.focusguard.core.model.CustomDns
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -14,7 +15,6 @@ import com.focusguard.core.model.Config
 import com.focusguard.core.model.TimeRange
 import com.focusguard.core.model.WeeklySchedule
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.core.policy.DnsVerdict
 import com.focusguard.core.policy.DomainPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -138,11 +138,21 @@ class VpnControllerTest {
         assertEquals(status.nextStart, alarm.triggerAtMs)
     }
 
-    @Test fun aFamilyFilterRunsTheVpnEvenWithoutLists() {
-        load(Config(dnsProvider = DnsProvider.CLOUDFLARE_FAMILY))
-        assertEquals(Desired.Run(TunnelSpec(strict = false, provider = DnsProvider.CLOUDFLARE_FAMILY)), controller.desired.value)
+    private val servers = listOf("192.0.2.10", "2001:db8::10")
+
+    @Test fun aWiFiSignInPageIsReportedAndClears() {
+        load(Config(customDns = CustomDns(servers)))
+        controller.onCaptive(true)
+        assertTrue(controller.status.value.captive)
+        controller.onCaptive(false)
+        assertFalse(controller.status.value.captive)
+    }
+
+    @Test fun customDnsRunsTheVpnEvenWithoutLists() {
+        load(Config(customDns = CustomDns(servers)))
+        assertEquals(Desired.Run(TunnelSpec(strict = false, custom = servers)), controller.desired.value)
         assertEquals(WebState.STARTING, controller.status.value.state)
-        assertEquals(DnsProvider.CLOUDFLARE_FAMILY, controller.status.value.provider)
+        assertEquals(2, controller.status.value.customDns)
         controller.onServiceStarted(alwaysOn = false)
         controller.onTunnel(up = true)
         assertEquals(WebState.ON, controller.status.value.state)
@@ -151,18 +161,18 @@ class VpnControllerTest {
         assertIs<DnsVerdict.Allow>(controller.filterPolicy().decide("example.com", System.currentTimeMillis()))
     }
 
-    @Test fun aFamilyFilterKeepsRunningWhileScheduledListsWait() {
+    @Test fun customDnsKeepsRunningWhileScheduledListsWait() {
         val later = java.time.Instant.ofEpochMilli(System.currentTimeMillis()).atZone(zone).plusHours(2)
         val start = later.hour * 60 + later.minute
         val schedule = WeeklySchedule(ranges = listOf(TimeRange(start, (start + 30) % (24 * 60))))
-        load(Config(blocklists = listOf(instagram.copy(activation = Activation.Scheduled(schedule))), dnsProvider = DnsProvider.ADGUARD_FAMILY))
+        load(Config(blocklists = listOf(instagram.copy(activation = Activation.Scheduled(schedule))), customDns = CustomDns(servers)))
         assertEquals(WebState.STARTING, controller.status.value.state)
-        assertEquals(Desired.Run(TunnelSpec(strict = false, provider = DnsProvider.ADGUARD_FAMILY)), controller.desired.value)
+        assertEquals(Desired.Run(TunnelSpec(strict = false, custom = servers)), controller.desired.value)
         assertTrue(controller.status.value.activeLists.isEmpty())
     }
 
-    @Test fun turningWebsiteBlockingOffStopsTheFamilyFilterToo() {
-        load(Config(dnsProvider = DnsProvider.CLEANBROWSING_FAMILY, webBlocking = false))
+    @Test fun turningWebsiteBlockingOffStopsCustomDnsToo() {
+        load(Config(customDns = CustomDns(servers), webBlocking = false))
         assertEquals(WebState.OFF, controller.status.value.state)
         assertEquals(Desired.Stop, controller.desired.value)
     }
@@ -189,24 +199,24 @@ class VpnControllerTest {
 
     @Test fun alwaysOnWithStrictPrivateDnsPassesEveryLookupThrough() {
         privateDns("dns.google")
-        load(Config(blocklists = listOf(instagram), strictDns = true, dnsProvider = DnsProvider.CLOUDFLARE_FAMILY))
+        load(Config(blocklists = listOf(instagram), strictDns = true, customDns = CustomDns(servers)))
         assertEquals(Desired.Stop, controller.desired.value)
         controller.onServiceStarted(alwaysOn = true)
         controller.onTunnel(up = true)
         assertEquals(WebState.PRIVATE_DNS, controller.status.value.state)
-        assertEquals(Desired.Run(TunnelSpec(strict = false, provider = DnsProvider.NETWORK)), controller.desired.value)
+        assertEquals(Desired.Run(TunnelSpec(strict = false)), controller.desired.value)
         assertTrue(controller.filterPolicy().isEmpty)
         assertIs<DnsVerdict.Allow>(controller.filterPolicy().decide("dns.google", System.currentTimeMillis()))
     }
 
-    @Test fun alwaysOnWithWebsiteBlockingOffDropsTheFamilyFilterAndStrictRoutes() {
-        load(Config(blocklists = listOf(instagram), strictDns = true, dnsProvider = DnsProvider.CLEANBROWSING_FAMILY))
+    @Test fun alwaysOnWithWebsiteBlockingOffDropsCustomDnsAndStrictRoutes() {
+        load(Config(blocklists = listOf(instagram), strictDns = true, customDns = CustomDns(servers)))
         controller.onServiceStarted(alwaysOn = true)
         controller.onTunnel(up = true)
-        assertEquals(Desired.Run(TunnelSpec(strict = true, provider = DnsProvider.CLEANBROWSING_FAMILY)), controller.desired.value)
-        load(Config(blocklists = listOf(instagram), strictDns = true, dnsProvider = DnsProvider.CLEANBROWSING_FAMILY, webBlocking = false))
+        assertEquals(Desired.Run(TunnelSpec(strict = true, custom = servers)), controller.desired.value)
+        load(Config(blocklists = listOf(instagram), strictDns = true, customDns = CustomDns(servers), webBlocking = false))
         assertEquals(WebState.OFF, controller.status.value.state)
-        assertEquals(Desired.Run(TunnelSpec(strict = false, provider = DnsProvider.NETWORK)), controller.desired.value)
+        assertEquals(Desired.Run(TunnelSpec(strict = false)), controller.desired.value)
         assertTrue(controller.filterPolicy().isEmpty)
     }
 

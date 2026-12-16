@@ -427,8 +427,10 @@ fun MainScaffold(
                     onSetWebBlocking = actions.onSetWebBlocking,
                     onSetStrictDns = actions.onSetStrictDns,
                     onClearRecent = actions.onClearRecentLookups,
-                    provider = state.config.dnsProvider,
-                    onSetProvider = actions.onSetDnsProvider,
+                    customDns = state.config.customDns,
+                    dnsNotice = state.config.dnsNotice,
+                    onSetCustomDns = actions.onSetCustomDns,
+                    onDismissDnsNotice = actions.onDismissDnsNotice,
                 )
             }
         }

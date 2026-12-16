@@ -25,8 +25,8 @@ object ChangeClassifier {
         if (anyLock) {
             if (!before.alwaysAllowed.containsAll(after.alwaysAllowed)) reasons += "adds apps that are never blocked"
             val lockedSites = lockedLists.any { before.blocklist(it)?.hasWebsiteRules == true }
-            if (before.webBlocking && !after.webBlocking && (lockedSites || before.dnsProvider.filters)) reasons += "turns website blocking off"
-            if (before.dnsProvider.filters && after.dnsProvider != before.dnsProvider) reasons += "changes the family filter"
+            if (before.webBlocking && !after.webBlocking && (lockedSites || before.customDns.isSet)) reasons += "turns website blocking off"
+            if (before.customDns.isSet && after.customDns != before.customDns) reasons += "changes your custom DNS"
             if (before.hideNotifications && !after.hideNotifications) reasons += "stops hiding notifications from blocked apps"
         }
         if (protectedLock && before.appBlocking == AppBlocking.ACCESSIBILITY && after.appBlocking == AppBlocking.USAGE_ACCESS) {

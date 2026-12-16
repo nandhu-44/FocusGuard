@@ -1,5 +1,9 @@
 package com.focusguard.app.vpn
 
+import com.focusguard.app.system.attempt
+import android.os.SystemClock
+import com.focusguard.core.net.EmptyUpstreamGuard
+import com.focusguard.core.net.IpLiteral
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -19,7 +23,6 @@ import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.MainActivity
 import com.focusguard.app.R
 import com.focusguard.core.net.DnsEngine
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.core.net.Tunnel
 import com.focusguard.core.net.Upstreams
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +44,9 @@ class DnsVpnService : VpnService() {
     private var loop: TunLoop? = null
     private var thread: Thread? = null
     private var tunnelStrict: Boolean? = null
-    private var provider = DnsProvider.NETWORK
+    private var custom: List<InetAddress> = emptyList()
+    private var captive = false
+    private val emptyGuard = EmptyUpstreamGuard()
     private var linkServers: List<InetAddress>? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var collecting = false
@@ -99,7 +104,7 @@ class DnsVpnService : VpnService() {
             }
             is Desired.Run -> desired.spec
         }
-        useProvider(spec.provider)
+        useCustom(spec.custom.mapNotNull(IpLiteral::parse))
         if (tunnel != null && tunnelStrict == spec.strict) return
         teardown()
         when (establish(spec)) {
@@ -156,7 +161,7 @@ class DnsVpnService : VpnService() {
             controller::recordBlocked,
         )
         val tunLoop = try {
-            TunLoop(descriptor, engine, upstream::get, ::protect) { main.post { if (tunnel === descriptor) controller.onFailed() } }
+            TunLoop(descriptor, engine, upstream::get, ::protect, onNoServers = ::recheckUpstream) { main.post { if (tunnel === descriptor) controller.onFailed() } }
         } catch (e: ErrnoException) {
             close(descriptor)
             return Outcome.FAILED
@@ -238,6 +243,8 @@ class DnsVpnService : VpnService() {
                 if (upstream.get().network == network) {
                     upstream.set(UpstreamNetwork.NONE)
                     linkServers = null
+                    captive = false
+                    controller.onCaptive(false)
                 }
             }
         }
@@ -254,15 +261,24 @@ class DnsVpnService : VpnService() {
         }
     }
 
-    internal fun useProvider(next: DnsProvider) {
-        if (next == provider) return
-        provider = next
+    internal fun useCustom(next: List<InetAddress>) {
+        if (next == custom) return
+        custom = next
         val current = upstream.get()
         current.network?.let { upstream.set(upstreamFor(it, current.validated)) }
     }
 
+    private fun recheckUpstream() {
+        if (!emptyGuard.due(SystemClock.elapsedRealtime())) return
+        main.post {
+            val connectivity = getSystemService(ConnectivityManager::class.java) ?: return@post
+            val network = upstream.get().network ?: connectivity.activeNetwork ?: return@post
+            attempt { refresh(connectivity, network) }
+        }
+    }
+
     private fun upstreamFor(network: Network, validated: Boolean) =
-        UpstreamNetwork(network, Upstreams.choose(provider, linkServers), validated, forced = provider.filters)
+        UpstreamNetwork(network, Upstreams.choose(custom, linkServers, captive), validated, forced = Upstreams.forced(custom, captive))
 
     private fun refresh(
         connectivity: ConnectivityManager,
@@ -272,7 +288,9 @@ class DnsVpnService : VpnService() {
     ) {
         linkServers = linkProperties?.dnsServers
         val validated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: upstream.get().validated
+        captive = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) ?: captive
         upstream.set(upstreamFor(network, validated))
+        controller.onCaptive(captive)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && linkProperties?.privateDnsServerName != null) controller.sync()
     }
 

@@ -30,7 +30,7 @@ object Diagnostics {
             add("Notification hiding: ${on(config.hideNotifications)} · access ${yes(state.health.notificationAccess)} · running ${yes(state.health.notificationListening)}")
             add(
                 "Website blocking: ${web.state.name.lowercase()} · switched ${on(config.webBlocking)} · strict ${on(web.strict)} · " +
-                    "private DNS ${if (web.privateDnsHost != null) "set" else "off"} · always-on ${yes(web.alwaysOn)} · family filter ${config.dnsProvider.name.lowercase()}",
+                    "private DNS ${if (web.privateDnsHost != null) "set" else "off"} · always-on ${yes(web.alwaysOn)} · custom DNS ${if (config.customDns.isSet) "on (${config.customDns.servers.size})" else "off"} · wifi sign-in ${yes(web.captive)}",
             )
             add(
                 "Lists: ${config.blocklists.size} (${config.blocklists.count { it.enabled }} on, ${config.blocklists.count { !it.enabled }} paused) · " +

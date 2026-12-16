@@ -1,5 +1,13 @@
 package com.focusguard.app.ui.web
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -28,7 +35,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,7 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.focusguard.app.ui.components.CardShape
@@ -51,7 +56,8 @@ import com.focusguard.app.ui.theme.LocalExtraColors
 import com.focusguard.app.vpn.WebState
 import com.focusguard.app.vpn.WebStatus
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
+import com.focusguard.core.model.CustomDns
+import com.focusguard.core.model.CustomDnsInput
 import java.time.Instant
 import java.time.ZoneId
 
@@ -77,9 +83,9 @@ fun WebStatus.listsText(): String = when (activeLists.size) {
 }
 
 fun WebStatus.blockingText(): String = when {
-    !provider.filters -> listsText()
-    activeLists.isEmpty() -> provider.title
-    else -> "${listsText()} · ${provider.title}"
+    customDns == 0 -> listsText()
+    activeLists.isEmpty() -> "Custom DNS"
+    else -> "${listsText()} · Custom DNS"
 }
 
 fun WebStatus.describe(now: Long, zone: ZoneId, is24h: Boolean): WebCopy = when (state) {
@@ -136,8 +142,10 @@ fun WebsitesScreen(
     onClearRecent: () -> Unit,
     now: Long = System.currentTimeMillis(),
     zone: ZoneId = ZoneId.systemDefault(),
-    provider: DnsProvider = DnsProvider.NETWORK,
-    onSetProvider: (DnsProvider) -> Unit = {},
+    customDns: CustomDns = CustomDns(),
+    dnsNotice: Boolean = false,
+    onSetCustomDns: (List<String>) -> Unit = {},
+    onDismissDnsNotice: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -166,15 +174,13 @@ fun WebsitesScreen(
                 )
                 SwitchRow(
                     "Strict mode",
-                    if (status.strictLocked) "A lock turned this on until it ends." else "Also stops apps that send DNS straight to Google, Cloudflare and other public resolvers, and refuses their encrypted DNS, so they fall back to FocusGuard.",
+                    if (status.strictLocked) "A lock turned this on until it ends." else "Also stops apps that send DNS straight to public resolvers, and refuses their encrypted DNS, so they fall back to FocusGuard.",
                     checked = strictDns || status.strictLocked,
                     enabled = webBlocking && !status.strictLocked,
                     onChange = onSetStrictDns,
                 )
             }
-            SectionCard(title = "Family filter", subtitle = "Optional. Blocks adult sites in every browser and app, on top of your lists.") {
-                DnsProvider.entries.forEach { option -> ProviderRow(option, selected = option == provider) { onSetProvider(option) } }
-            }
+            CustomDnsCard(customDns, dnsNotice, status, onSetCustomDns, onDismissDnsNotice)
             SectionCard(
                 title = "Recently blocked",
                 subtitle = if (recent.isEmpty()) "Sites FocusGuard stopped show up here." else null,
@@ -185,8 +191,8 @@ fun WebsitesScreen(
             SectionCard(title = "Good to know") {
                 PromiseRow(
                     Icons.Outlined.PhonelinkLock,
-                    if (provider.filters) {
-                        "Nothing else leaves your phone. Lookups that aren't blocked go to ${provider.title} instead of your network's DNS server."
+                    if (customDns.isSet) {
+                        "Nothing else leaves your phone. Lookups that aren't blocked go to your Custom DNS instead of your network's DNS server."
                     } else {
                         "Nothing leaves your phone. Lookups that aren't blocked go to your network's own DNS server."
                     },
@@ -234,16 +240,69 @@ fun WebStatusCard(status: WebStatus, copy: WebCopy, onAction: (WebAction) -> Uni
 }
 
 @Composable
-private fun ProviderRow(provider: DnsProvider, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun CustomDnsCard(
+    custom: CustomDns,
+    notice: Boolean,
+    status: WebStatus,
+    onSave: (List<String>) -> Unit,
+    onDismissNotice: () -> Unit,
+) {
+    var text by rememberSaveable(custom.servers) { mutableStateOf(custom.servers.joinToString(", ")) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
+    val parsed = CustomDnsInput.parse(text)
+    val changed = parsed !is CustomDnsInput.Valid || parsed.servers != custom.servers
+    SectionCard(
+        title = "Custom DNS",
+        subtitle = "Optional. FocusGuard blocks your lists first, then sends every other lookup to the DNS server you choose, " +
+            "such as your router, a Pi-hole, or a privacy or family filter.",
     ) {
-        RadioButton(selected = selected, onClick = null)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(provider.title, style = MaterialTheme.typography.titleSmall)
-            Text(provider.summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (notice) {
+            Text(
+                "Your family filter now lives here as Custom DNS, with the same servers, so it blocks exactly what it did before.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            TextButton(onClick = onDismissNotice) { Text("Got it") }
+        }
+        OutlinedTextField(
+            value = text,
+            onValueChange = {
+                text = it
+                error = null
+            },
+            label = { Text("Server IP addresses") },
+            placeholder = { Text("192.168.1.2, 2001:db8::53") },
+            supportingText = { Text(error ?: "Up to ${CustomDnsInput.MAX_SERVERS}, separated by commas. Leave it empty to use your network's DNS.") },
+            isError = error != null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (status.locked && custom.isSet) {
+            Text("A lock is running, so changing this needs your guardian's code.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (status.captive && custom.isSet) {
+            Text(
+                "This Wi-Fi wants you to sign in, so FocusGuard uses its DNS until you do, then switches back.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = {
+                    when (parsed) {
+                        is CustomDnsInput.Valid -> onSave(parsed.servers)
+                        is CustomDnsInput.Invalid -> error = parsed.message
+                    }
+                },
+                enabled = changed,
+            ) { Text("Save") }
+            if (custom.isSet) {
+                OutlinedButton(onClick = {
+                    text = ""
+                    onSave(emptyList())
+                }) { Text("Use network DNS") }
+            }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.focusguard.app.data
 
+import com.focusguard.core.model.ConfigMigrations
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
@@ -31,7 +32,7 @@ class ConfigStore(private val store: DataStore<Config>) {
 
         fun createStore(file: File, scope: CoroutineScope): DataStore<Config> =
             DataStoreFactory.create(
-                serializer = JsonFileSerializer(Config.serializer(), Config()),
+                serializer = JsonFileSerializer(Config.serializer(), Config(), ConfigMigrations::migrate),
                 corruptionHandler = ReplaceFileCorruptionHandler { Config() },
                 scope = scope,
                 produceFile = { file },

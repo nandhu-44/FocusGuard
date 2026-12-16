@@ -106,7 +106,7 @@ fun SettingsScreen(
                 trailing = health.blockerStatus(),
                 onClick = onOpenAppBlocking,
             )
-            NavRow("Website blocking", "Family filter, strict mode and recently blocked sites", Icons.Outlined.Language, trailing = web.label(), onClick = onOpenWebsites)
+            NavRow("Website blocking", "Custom DNS, strict mode and recently blocked sites", Icons.Outlined.Language, trailing = web.label(), onClick = onOpenWebsites)
             NavRow(
                 "Never-blocked apps",
                 when (alwaysAllowed.size) {

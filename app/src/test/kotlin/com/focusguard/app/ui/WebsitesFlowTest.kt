@@ -1,5 +1,7 @@
 package com.focusguard.app.ui
 
+import androidx.compose.ui.test.performTextReplacement
+import com.focusguard.core.model.CustomDns
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
@@ -26,7 +28,6 @@ import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
 import com.focusguard.core.model.Goal
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.app.ui.web.describe
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -121,29 +122,36 @@ class WebsitesFlowTest {
         assertTrue(cleared)
     }
 
-    @Test fun aFamilyFilterIsPickedOnTheWebsitesScreen() {
-        var picked: DnsProvider? = null
-        var provider by mutableStateOf(DnsProvider.NETWORK)
+    @Test fun customDnsIsTypedCheckedAndSaved() {
+        var saved: List<String>? = null
+        var custom by mutableStateOf(CustomDns())
         compose.setContent {
             FocusGuardTheme {
                 WebsitesScreen(
-                    WebStatus(WebState.ON, activeLists = listOf("Distractions"), provider = provider), webBlocking = true, strictDns = false, recent = emptyList(),
+                    WebStatus(WebState.ON, activeLists = listOf("Distractions"), customDns = custom.servers.size), webBlocking = true, strictDns = false, recent = emptyList(),
                     is24h = true, onBack = {}, onAction = {}, onSetWebBlocking = {}, onSetStrictDns = {}, onClearRecent = {},
-                    now = 0, zone = ZoneId.of("UTC"), provider = provider, onSetProvider = { picked = it },
+                    now = 0, zone = ZoneId.of("UTC"), customDns = custom, onSetCustomDns = { saved = it },
                 )
             }
         }
         compose.onNodeWithText("your network's own DNS server", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("CleanBrowsing Family").performScrollTo().performClick()
-        assertEquals(DnsProvider.CLEANBROWSING_FAMILY, picked)
-        provider = DnsProvider.CLEANBROWSING_FAMILY
-        compose.onNodeWithText("Distractions · CleanBrowsing Family").assertIsDisplayed()
-        compose.onNodeWithText("go to CleanBrowsing Family instead", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Server IP addresses").performScrollTo().performTextInput("one.one.one.one")
+        compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(null, saved)
+        compose.onNodeWithText("not its name", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Server IP addresses").performTextReplacement("192.168.1.2, 2001:DB8::53")
+        compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(listOf("192.168.1.2", "2001:db8::53"), saved)
+        custom = CustomDns(saved!!)
+        compose.onNodeWithText("Distractions · Custom DNS").assertIsDisplayed()
+        compose.onNodeWithText("go to your Custom DNS instead", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Use network DNS") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(emptyList(), saved)
     }
 
-    @Test fun aFamilyFilterAloneReadsAsTheFilter() {
-        val copy = WebStatus(WebState.ON, provider = DnsProvider.ADGUARD_FAMILY).describe(0, ZoneId.of("UTC"), true)
-        assertEquals("AdGuard Family", copy.body)
+    @Test fun customDnsAloneReadsAsCustomDns() {
+        val copy = WebStatus(WebState.ON, customDns = 1).describe(0, ZoneId.of("UTC"), true)
+        assertEquals("Custom DNS", copy.body)
         val lists = WebStatus(WebState.ON, until = 3_600_000, activeLists = listOf("Distractions")).describe(0, ZoneId.of("UTC"), true)
         assertEquals("Distractions · until 01:00", lists.body)
     }

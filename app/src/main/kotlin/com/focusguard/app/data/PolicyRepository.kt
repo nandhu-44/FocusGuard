@@ -53,7 +53,7 @@ class PolicyRepository(
                 policy = DomainPolicy.compile(c, installed, z, r.session, sp.ids, sp.day, LockMachine.breakWindows(r, at)),
                 lockStrict = LockMachine.strictDns(r, at),
                 lockedWebsites = LockMachine.lockedLists(r, at).any { c.blocklist(it)?.hasWebsiteRules == true } ||
-                    (c.dnsProvider.filters && LockMachine.active(r, at).isNotEmpty()),
+                    (c.customDns.isSet && LockMachine.active(r, at).isNotEmpty()),
             )
         }.stateIn(scope, SharingStarted.Eagerly, null)
 

@@ -1,9 +1,9 @@
 package com.focusguard.app.data
 
+import com.focusguard.core.model.CustomDns
 import com.focusguard.core.model.Config
 import com.focusguard.core.model.Goal
 import com.focusguard.core.model.ThemeMode
-import com.focusguard.core.net.DnsProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -49,13 +49,28 @@ class ConfigStoreTest {
         assertTrue(config.hasWebsiteRules)
     }
 
+    @Test fun aFamilyPresetFromVersionOnePointFourBecomesCustomDnsWithTheSameServers() = runTest {
+        val file = tmp.newFile("preset.json").apply {
+            writeText("""{"schemaVersion":1,"onboardingDone":true,"webBlocking":true,"dnsProvider":"CLOUDFLARE_FAMILY","blocklists":[]}""")
+        }
+        val store = ConfigStore(ConfigStore.createStore(file, backgroundScope))
+        val config = store.config.first()
+        assertEquals(CustomDns(listOf("1.1.1.3", "1.0.0.3", "2606:4700:4700::1113", "2606:4700:4700::1003")), config.customDns)
+        assertTrue(config.dnsNotice)
+        store.update { it.copy(dynamicColor = !it.dynamicColor) }
+        val written = file.readText()
+        assertTrue(written.contains(""""schemaVersion":2"""), written)
+        assertFalse(written.contains("dnsProvider"), written)
+    }
+
     @Test fun filesFromBeforeM7GetSafeDefaultsAndUnknownFiltersFallBack() = runTest {
         val file = tmp.newFile("config.json").apply {
             writeText("""{"schemaVersion":1,"onboardingDone":true,"dnsProvider":"A_FILTER_FROM_THE_FUTURE"}""")
         }
         val config = ConfigStore(ConfigStore.createStore(file, backgroundScope)).config.first()
         assertTrue(config.onboardingDone)
-        assertEquals(DnsProvider.NETWORK, config.dnsProvider)
+        assertFalse(config.customDns.isSet)
+        assertFalse(config.dnsNotice)
         assertFalse(config.hideNotifications)
         assertFalse(config.dynamicColor)
     }

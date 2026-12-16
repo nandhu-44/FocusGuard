@@ -5,7 +5,6 @@ import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.system.OsConstants
 import androidx.test.core.app.ApplicationProvider
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.core.net.Poll
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,21 +35,23 @@ class DnsVpnServiceTest {
         service.onDestroy()
     }
 
-    @Test fun aFamilyFilterTakesOverTheUpstreamAndHandsItBack() {
+    private val custom = listOf(InetAddress.getByName("192.0.2.10"), InetAddress.getByName("2001:db8::10"))
+
+    @Test fun customDnsTakesOverTheUpstreamAndHandsItBack() {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val network = assertNotNull(connectivity.activeNetwork)
         val resolver = InetAddress.getByName("192.0.2.53")
         shadowOf(connectivity).setLinkProperties(network, LinkProperties().apply { setDnsServers(listOf(resolver)) })
         val service = Robolectric.buildService(DnsVpnService::class.java).create().get()
-        service.useProvider(DnsProvider.CLOUDFLARE_FAMILY)
-        assertEquals(DnsProvider.CLOUDFLARE_FAMILY.addresses, service.currentUpstream.servers)
+        service.useCustom(custom)
+        assertEquals(custom, service.currentUpstream.servers)
         assertEquals(network, service.currentUpstream.network)
-        service.useProvider(DnsProvider.NETWORK)
+        service.useCustom(emptyList())
         assertEquals(listOf(resolver), service.currentUpstream.servers)
         service.onDestroy()
     }
 
-    @Test fun lookupsSentToHardcodedResolversGoToTheFamilyFilterToo() {
+    @Test fun lookupsSentToHardcodedResolversGoToCustomDnsToo() {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val network = assertNotNull(connectivity.activeNetwork)
         val resolver = InetAddress.getByName("192.0.2.53")
@@ -59,10 +60,10 @@ class DnsVpnServiceTest {
         val service = Robolectric.buildService(DnsVpnService::class.java).create().get()
         assertEquals(listOf(google), service.currentUpstream.serversFor(google))
         assertEquals(listOf(resolver), service.currentUpstream.serversFor(null))
-        service.useProvider(DnsProvider.ADGUARD_FAMILY)
-        assertEquals(DnsProvider.ADGUARD_FAMILY.addresses, service.currentUpstream.serversFor(google))
-        assertEquals(DnsProvider.ADGUARD_FAMILY.addresses, service.currentUpstream.serversFor(null))
-        service.useProvider(DnsProvider.NETWORK)
+        service.useCustom(custom)
+        assertEquals(custom, service.currentUpstream.serversFor(google))
+        assertEquals(custom, service.currentUpstream.serversFor(null))
+        service.useCustom(emptyList())
         assertEquals(listOf(google), service.currentUpstream.serversFor(google))
         service.onDestroy()
     }

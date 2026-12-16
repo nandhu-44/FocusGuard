@@ -1,5 +1,6 @@
 package com.focusguard.app.system
 
+import com.focusguard.core.model.CustomDns
 import com.focusguard.app.ui.AppUiState
 import com.focusguard.app.vpn.WebState
 import com.focusguard.app.vpn.WebStatus
@@ -15,7 +16,6 @@ import com.focusguard.core.model.RuntimeState
 import com.focusguard.core.model.TimeRange
 import com.focusguard.core.model.WeeklySchedule
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
 import org.junit.Test
 import kotlin.test.assertTrue
 
@@ -40,7 +40,7 @@ class DiagnosticsTest {
         ),
         alwaysAllowed = setOf("com.bank.app"),
         hideNotifications = true,
-        dnsProvider = DnsProvider.CLEANBROWSING_FAMILY,
+        customDns = CustomDns(listOf("10.0.0.53", "10.0.0.54")),
         dynamicColor = true,
     )
     private val runtime = RuntimeState(
@@ -66,7 +66,7 @@ class DiagnosticsTest {
             "Blocker: on",
             "Notification hiding: on · access yes",
             "private DNS set",
-            "family filter cleanbrowsing_family",
+            "custom DNS on (2)",
             "Lists: 2 (1 on, 1 paused) · with sites 2 · scheduled 1 · limited 0",
             "Never-blocked apps: 1",
             "Locks: 1 running · 1 protected · 0 open-ended · guardian yes",

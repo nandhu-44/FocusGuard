@@ -38,11 +38,11 @@ class ConfigTest {
         ))
         val text = json.encodeToString(Config.serializer(), Config(onboardingDone = true, goal = Goal.GUARDIAN, blocklists = listOf(list)))
         assertEquals(
-            """{"schemaVersion":1,"onboardingDone":true,"goal":"GUARDIAN","themeMode":"DARK","blocklists":[{"id":"b1","name":"Study",""" +
+            """{"schemaVersion":2,"onboardingDone":true,"goal":"GUARDIAN","themeMode":"DARK","blocklists":[{"id":"b1","name":"Study",""" +
                 """"apps":["com.game"],"services":[],"domains":[],"activation":{"type":"schedule","schedule":{"days":31,""" +
                 """"ranges":[{"startMinute":540,"endMinute":1020}]}},"enabled":true,"note":""}],"alwaysAllowed":[],"webBlocking":true,"strictDns":false,""" +
                 """"focus":{"minutes":45,"allowOnly":false,"listIds":null,"allowedApps":[],"locked":false,"presets":[]},"dynamicColor":false,"hideNotifications":false,""" +
-                """"dnsProvider":"NETWORK","appBlocking":"ACCESSIBILITY"}""",
+                """"appBlocking":"ACCESSIBILITY","customDns":{"servers":[],"dotHost":null},"dnsNotice":false}""",
             text,
         )
     }

@@ -150,6 +150,26 @@ class ArchitectureTest {
         assertTrue(sources.none { it.readText().contains("java.net.Socket(") || it.readText().contains("HttpURLConnection") })
     }
 
+    @Test fun noDnsProvidersAreBuiltIn() {
+        val core = File("../core/src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val resources = File("src/main/res").walkTopDown().filter { it.isFile && it.extension == "xml" }.toList()
+        val bypassBlocklistsAndMigration = setOf("Tunnel.kt", "DnsSafety.kt", "ConfigMigrations.kt")
+        val providers = Regex(
+            "(?i)\\b(cloudflare|cleanbrowsing|adguard|quad9|opendns|nextdns|controld|mullvad)|\\b1\\.[01]\\.[01]\\.[0-9]\\b|\\b8\\.8\\.[48]\\.[48]\\b|\\b9\\.9\\.9\\.9\\b|185\\.228\\.16[89]|94\\.140\\.1[45]",
+        )
+        assertTrue(core.isNotEmpty())
+        val offenders = (sources + core + resources).filter { it.name !in bypassBlocklistsAndMigration && providers.containsMatchIn(it.readText()) }
+        assertTrue(offenders.isEmpty(), "built-in DNS providers in: ${offenders.map { it.name }}")
+    }
+
+    @Test fun focusGuardsOwnLookupsAlwaysBypassItsTunnelEvenInStrictMode() {
+        val loop = sources.single { it.name == "TunLoop.kt" }.readText()
+        val sockets = Regex("(?<![A-Za-z])DatagramSocket\\(").findAll(loop).count()
+        assertTrue(sockets > 0)
+        assertEquals(sockets, Regex("protect\\(socket\\)").findAll(loop).count(), "every upstream socket is protected from the tunnel")
+        assertTrue(sources.single { it.name == "DnsVpnService.kt" }.readText().contains("addDisallowedApplication(packageName)"))
+    }
+
     @Test fun codeHasNoComments() {
         val comment = Regex("^\\s*//|(^|\\s)/\\*|^\\s*\\*\\s", RegexOption.MULTILINE)
         val withComments = (sources + File("src/test/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" })

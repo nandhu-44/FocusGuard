@@ -6,7 +6,7 @@ import com.focusguard.core.model.Config
 import com.focusguard.core.model.DailyLimit
 import com.focusguard.core.model.TimeRange
 import com.focusguard.core.model.WeeklySchedule
-import com.focusguard.core.net.DnsProvider
+import com.focusguard.core.model.CustomDns
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -50,10 +50,12 @@ class ChangeClassifierTest {
         assertTrue(check(before.copy(alwaysAllowed = setOf("com.bank", "com.game")), locked = emptySet(), anyLock = false).isEmpty())
     }
 
-    @Test fun leavingAFamilyFilterIsLooseningWhileAnyLockRuns() {
-        val family = before.copy(dnsProvider = DnsProvider.CLEANBROWSING_FAMILY)
-        assertEquals(listOf("changes the family filter"), ChangeClassifier.loosening(family, before, emptySet(), anyLock = true))
-        assertEquals(listOf("changes the family filter"), ChangeClassifier.loosening(family, family.copy(dnsProvider = DnsProvider.CLOUDFLARE_FAMILY), emptySet(), anyLock = true))
+    @Test fun leavingCustomDnsIsLooseningWhileAnyLockRuns() {
+        val family = before.copy(customDns = CustomDns(listOf("10.0.0.53")))
+        assertEquals(listOf("changes your custom DNS"), ChangeClassifier.loosening(family, before, emptySet(), anyLock = true))
+        assertEquals(listOf("changes your custom DNS"), ChangeClassifier.loosening(family, family.copy(customDns = CustomDns(listOf("10.0.0.54"))), emptySet(), anyLock = true))
+        assertEquals(listOf("changes your custom DNS"), ChangeClassifier.loosening(family, family.copy(customDns = CustomDns()), emptySet(), anyLock = true))
+        assertTrue(ChangeClassifier.loosening(before, family, emptySet(), anyLock = true).isEmpty(), "adding custom DNS during a lock is fine")
         assertEquals(listOf("turns website blocking off"), ChangeClassifier.loosening(family, family.copy(webBlocking = false), emptySet(), anyLock = true))
         assertTrue(ChangeClassifier.loosening(before, family, setOf("d"), anyLock = true).isEmpty())
         assertTrue(ChangeClassifier.loosening(family, before, emptySet(), anyLock = false).isEmpty())

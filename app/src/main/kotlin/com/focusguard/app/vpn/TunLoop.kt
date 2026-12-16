@@ -34,6 +34,7 @@ class TunLoop(
     private val engine: DnsEngine,
     private val upstream: () -> UpstreamNetwork,
     private val protect: (DatagramSocket) -> Boolean,
+    private val onNoServers: () -> Unit = {},
     private val onFatal: (Throwable) -> Unit,
 ) : Runnable {
     private class Pending(
@@ -159,6 +160,7 @@ class TunLoop(
         val network = upstream()
         val servers = network.serversFor(context.upstream)
         if (servers.isEmpty() || pending.size >= Tunnel.MAX_PENDING) {
+            if (servers.isEmpty()) onNoServers()
             write(engine.onUpstreamFailed(context))
             return
         }

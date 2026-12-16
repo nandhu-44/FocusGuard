@@ -1,5 +1,6 @@
 package com.focusguard.app.data
 
+import kotlinx.serialization.json.JsonObject
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.Serializer
 import kotlinx.serialization.KSerializer
@@ -18,13 +19,15 @@ val StoreJson = Json {
 class JsonFileSerializer<T>(
     private val serializer: KSerializer<T>,
     override val defaultValue: T,
+    private val migrate: (JsonObject) -> JsonObject = { it },
 ) : Serializer<T> {
 
     override suspend fun readFrom(input: InputStream): T {
         val text = input.readBytes().decodeToString()
         if (text.isBlank()) return defaultValue
         return try {
-            StoreJson.decodeFromString(serializer, text)
+            val element = StoreJson.parseToJsonElement(text)
+            StoreJson.decodeFromJsonElement(serializer, if (element is JsonObject) migrate(element) else element)
         } catch (e: SerializationException) {
             throw CorruptionException("Unreadable store file", e)
         } catch (e: IllegalArgumentException) {

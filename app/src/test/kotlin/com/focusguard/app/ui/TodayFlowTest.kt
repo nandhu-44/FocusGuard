@@ -20,7 +20,6 @@ import com.focusguard.core.lock.Partner
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
 import com.focusguard.core.model.RuntimeState
-import com.focusguard.core.net.DnsProvider
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,7 +42,7 @@ class TodayFlowTest {
     private val everythingOn = AppUiState(
         Config(onboardingDone = true, blocklists = lists, hideNotifications = true),
         health = healthy.copy(deviceAdmin = true),
-        web = WebStatus(WebState.ON, strict = true, alwaysOn = true, consented = true, provider = DnsProvider.CLEANBROWSING_FAMILY),
+        web = WebStatus(WebState.ON, strict = true, alwaysOn = true, consented = true, customDns = 1),
         runtime = RuntimeState(partner = partner),
         now = now,
     )
@@ -64,7 +63,7 @@ class TodayFlowTest {
         show(everythingOn)
         compose.onNodeWithText("Goal:", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Distractions · switch each one on or off in Blocks").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Blocks sites in every browser and app · CleanBrowsing Family · Strict mode").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Blocks sites in every browser and app · Custom DNS · Strict mode").performScrollTo().assertIsDisplayed()
         listOf("Hiding notifications", "Uninstall shield", "Always-on VPN").forEach {
             compose.onNode(hasText(it) and hasClickAction()).performScrollTo().assertIsDisplayed()
         }

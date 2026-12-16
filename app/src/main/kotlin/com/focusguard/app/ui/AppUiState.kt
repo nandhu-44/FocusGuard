@@ -22,7 +22,6 @@ import com.focusguard.core.model.Goal
 import com.focusguard.core.model.RuntimeState
 import com.focusguard.core.model.ThemeMode
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
 
 data class AppUiState(
     val config: Config,
@@ -141,7 +140,8 @@ class AppActions(
     val onShareDiagnostics: (String) -> Unit = {},
     val onHideNotificationsChange: (Boolean) -> Unit = {},
     val onOpenNotificationAccess: () -> Unit = {},
-    val onSetDnsProvider: (DnsProvider) -> Unit = {},
+    val onSetCustomDns: (List<String>) -> Unit = {},
+    val onDismissDnsNotice: () -> Unit = {},
     val onEnableDeviceAdmin: () -> Unit = {},
     val onDisableDeviceAdmin: () -> Unit = {},
     val onSetAppBlocking: (AppBlocking) -> Unit = {},

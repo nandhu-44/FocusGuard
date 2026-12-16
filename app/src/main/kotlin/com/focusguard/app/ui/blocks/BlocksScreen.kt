@@ -143,7 +143,7 @@ fun BlocksScreen(
                     when (web.state) {
                         WebState.NO_RULES -> "Add a site or a service to a list to block websites too"
                         WebState.OFF -> "Off, so sites in your lists still open"
-                        else -> "Family filter, strict mode and recently blocked sites"
+                        else -> "Custom DNS, strict mode and recently blocked sites"
                     },
                     Icons.Outlined.Language,
                     trailing = web.label(),

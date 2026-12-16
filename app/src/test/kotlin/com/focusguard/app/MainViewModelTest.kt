@@ -1,12 +1,12 @@
 package com.focusguard.app
 
+import com.focusguard.core.model.CustomDns
 import android.content.Context
 import android.os.Looper
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.focusguard.core.lock.Lock
 import com.focusguard.core.model.Config
-import com.focusguard.core.net.DnsProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -35,30 +35,30 @@ class MainViewModelTest {
         assertTrue(check(), "timed out")
     }
 
-    @Test fun aFamilyFilterAsksForWebPermissionsOnlyOnceItIsSaved() {
+    @Test fun customDnsAsksForWebPermissionsOnlyOnceItIsSaved() {
         runBlocking { graph.configStore.update { it.copy(webBlocking = false) } }
         val vm = MainViewModel(graph)
         var asked = 0
-        vm.setDnsProvider(DnsProvider.CLOUDFLARE_FAMILY) { asked++ }
+        vm.setCustomDns(listOf("10.0.0.53")) { asked++ }
         idleUntil { asked > 0 }
         assertEquals(1, asked)
-        assertEquals(DnsProvider.CLOUDFLARE_FAMILY, config().dnsProvider)
+        assertEquals(CustomDns(listOf("10.0.0.53")), config().customDns)
         assertTrue(config().webBlocking)
     }
 
-    @Test fun aFamilyFilterChangeWaitingForTheGuardianAsksForNothing() {
+    @Test fun aCustomDnsChangeWaitingForTheGuardianAsksForNothing() {
         runBlocking {
-            graph.configStore.update { it.copy(dnsProvider = DnsProvider.CLOUDFLARE_FAMILY) }
+            graph.configStore.update { it.copy(customDns = CustomDns(listOf("10.0.0.53"))) }
             val now = graph.now()
             graph.stateStore.update { it.copy(locks = listOf(Lock("l", startedAt = now - 1_000, endsAt = now + Lock.HOUR_MS))) }
         }
         val vm = MainViewModel(graph)
         val ui = vm.viewModelScope.launch { vm.state.collect {} }
         var asked = 0
-        vm.setDnsProvider(DnsProvider.ADGUARD_FAMILY) { asked++ }
+        vm.setCustomDns(listOf("10.0.0.54")) { asked++ }
         idleUntil { vm.state.value?.guardian?.request != null }
         assertEquals(0, asked)
-        assertEquals(DnsProvider.CLOUDFLARE_FAMILY, config().dnsProvider)
+        assertEquals(CustomDns(listOf("10.0.0.53")), config().customDns)
         vm.dismissGuardian()
         idleUntil { vm.state.value?.guardian?.request == null }
         assertEquals(0, asked)

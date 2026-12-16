@@ -29,7 +29,6 @@ import com.focusguard.app.ui.PairingUi
 import com.focusguard.app.vpn.WebStatus
 import com.focusguard.core.catalog.ServiceCatalog
 import com.focusguard.core.lock.ChangeClassifier
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.core.lock.LockMachine
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
@@ -288,8 +287,12 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setStrictDns(enabled: Boolean) = update { it.copy(strictDns = enabled) }
 
-    fun setDnsProvider(provider: DnsProvider, onDone: () -> Unit = {}) =
-        guarded("Change the family filter?", onDone) { it.copy(dnsProvider = provider, webBlocking = it.webBlocking || provider.filters) }
+    fun setCustomDns(servers: List<String>, onDone: () -> Unit = {}) =
+        guarded("Change your custom DNS?", onDone) {
+            it.copy(customDns = it.customDns.copy(servers = servers), webBlocking = it.webBlocking || servers.isNotEmpty(), dnsNotice = false)
+        }
+
+    fun dismissDnsNotice() = update { it.copy(dnsNotice = false) }
 
     fun startFocus(prefs: FocusPrefs, goal: String) {
         viewModelScope.launch {

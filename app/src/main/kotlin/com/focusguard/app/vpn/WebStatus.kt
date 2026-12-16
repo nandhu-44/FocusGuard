@@ -1,7 +1,5 @@
 package com.focusguard.app.vpn
 
-import com.focusguard.core.net.DnsProvider
-
 enum class WebState { NO_RULES, OFF, FAILED, PRIVATE_DNS, NEEDS_PERMISSION, WAITING, STARTING, ON }
 
 data class WebStatus(
@@ -15,12 +13,13 @@ data class WebStatus(
     val locked: Boolean = false,
     val strictLocked: Boolean = false,
     val consented: Boolean = false,
-    val provider: DnsProvider = DnsProvider.NETWORK,
+    val customDns: Int = 0,
+    val captive: Boolean = false,
 ) {
     val needsAction: Boolean get() = state in setOf(WebState.FAILED, WebState.PRIVATE_DNS, WebState.NEEDS_PERMISSION)
 }
 
-data class TunnelSpec(val strict: Boolean, val provider: DnsProvider = DnsProvider.NETWORK)
+data class TunnelSpec(val strict: Boolean, val custom: List<String> = emptyList())
 
 sealed interface Desired {
     data object Loading : Desired

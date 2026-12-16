@@ -122,9 +122,10 @@ class MainActivity : ComponentActivity() {
             onShareDiagnostics = ::shareDiagnostics,
             onHideNotificationsChange = ::setHideNotifications,
             onOpenNotificationAccess = { Health.openNotificationAccess(this) },
-            onSetDnsProvider = { provider ->
-                viewModel.setDnsProvider(provider) { if (provider.filters) askForWebPermissions() }
+            onSetCustomDns = { servers ->
+                viewModel.setCustomDns(servers) { if (servers.isNotEmpty()) askForWebPermissions() }
             },
+            onDismissDnsNotice = viewModel::dismissDnsNotice,
             onEnableDeviceAdmin = ::enableDeviceAdmin,
             onDisableDeviceAdmin = ::disableDeviceAdmin,
             onSetAppBlocking = viewModel::setAppBlocking,

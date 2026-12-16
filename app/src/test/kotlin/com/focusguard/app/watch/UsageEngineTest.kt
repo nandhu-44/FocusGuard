@@ -69,24 +69,33 @@ class UsageEngineTest {
     private fun startedActivities(): List<Intent> = generateSequence { shadowOf(app).nextStartedActivity }.toList()
 
     @Test fun aBlockedAppSeenInUsageEventsOpensTheBlockScreen() {
-        useUsageAccess()
-        idleUntil("the policy watches Instagram") { "com.instagram.android" in graph.policyRepository.policy.value.watchedPackages }
+        useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.blocked"))))
+        idleUntil("the policy watches the app") { "com.example.blocked" in graph.policyRepository.policy.value.watchedPackages }
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
         assertTrue(AppWatchService.running.value)
         val worker = shadowOf(service.watcher.looper!!)
         worker.idle()
         assertTrue(service.watcher.polling)
         startedActivities()
-        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.instagram.android", System.currentTimeMillis(), UsageEvents.Event.ACTIVITY_RESUMED)
-        worker.idleFor(Duration.ofSeconds(2))
-        idleUntil("the block screen opens") { startedActivities().any { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == "com.instagram.android" } || false }
+        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.example.blocked", System.currentTimeMillis(), UsageEvents.Event.ACTIVITY_RESUMED)
+        var opened = false
+        repeat(10) {
+            if (opened) return@repeat
+            worker.idleFor(Duration.ofSeconds(1))
+            repeat(5) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            opened = startedActivities().any { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == "com.example.blocked" }
+        }
+        assertTrue(opened, "the block screen opens")
         service.onDestroy()
     }
 
     @Test fun anAppAlreadyOpenWhenTheWatcherStartsIsCaughtByTheColdLookback() {
-        useUsageAccess()
-        idleUntil("the policy watches Instagram") { "com.instagram.android" in graph.policyRepository.policy.value.watchedPackages }
-        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.instagram.android", System.currentTimeMillis() - 12 * 60_000L, UsageEvents.Event.ACTIVITY_RESUMED)
+        useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.alreadyopen"))))
+        idleUntil("the policy watches the app") { "com.example.alreadyopen" in graph.policyRepository.policy.value.watchedPackages }
+        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.example.alreadyopen", System.currentTimeMillis() - 12 * 60_000L, UsageEvents.Event.ACTIVITY_RESUMED)
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
         shadowOf(service.watcher.looper!!).idle()
         var seen = emptyList<Intent>()

@@ -37,7 +37,7 @@ class DomainPolicy(
     val lists: List<DomainList>,
     private val servicesOnPhone: Set<String>,
     val zone: ZoneId,
-    private val family: Boolean = false,
+    private val custom: Boolean = false,
 ) {
     val isEmpty: Boolean get() = lists.isEmpty()
 
@@ -45,7 +45,7 @@ class DomainPolicy(
         val host = Hosts.canonical(name)
         if (host.isEmpty() || DnsSafety.isEssential(host)) return DnsVerdict.Allow(clampTtl = false)
         val active = activeLists(now)
-        if ((family || active.isNotEmpty()) && DnsSafety.isBootstrap(host)) return DnsVerdict.Block(null)
+        if ((custom || active.isNotEmpty()) && DnsSafety.isBootstrap(host)) return DnsVerdict.Block(null)
         val owners = ServiceCatalog.sharedOwners(host)
         if (active.isNotEmpty()) {
             active.firstOrNull { it.rules.blocks(host) }?.let { return DnsVerdict.Block(it.listName) }
@@ -105,7 +105,7 @@ class DomainPolicy(
             }
             val kept = installedPackages + config.alwaysAllowed
             val onPhone = ServiceCatalog.services.filter { service -> service.packages.any(kept::contains) }.mapTo(HashSet()) { it.id }
-            return DomainPolicy(lists, onPhone, zone, family = config.dnsProvider.filters)
+            return DomainPolicy(lists, onPhone, zone, custom = config.customDns.isSet)
         }
 
         private fun timing(list: Blocklist, zone: ZoneId, spent: Set<String>, spentDay: Long?): Timing = when (val activation = list.activation) {

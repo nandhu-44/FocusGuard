@@ -1,5 +1,6 @@
 package com.focusguard.app.ui
 
+import com.focusguard.core.model.CustomDns
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -67,7 +68,6 @@ import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.focusguard.app.system.Diagnostics
 import com.focusguard.app.ui.settings.DiagnosticsScreen
-import com.focusguard.core.net.DnsProvider
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -360,16 +360,16 @@ class ScreenshotTest {
 
     @Test @RobolectricConfig(qualifiers = "w411dp-h1000dp-xhdpi")
     fun diagnostics() = shoot("19_diagnostics") {
-        val ui = state(polished.copy(dnsProvider = DnsProvider.CLEANBROWSING_FAMILY)).copy(runtime = lockState, now = noon)
+        val ui = state(polished.copy(customDns = CustomDns(listOf("10.0.0.53")))).copy(runtime = lockState, now = noon)
         DiagnosticsScreen(Diagnostics.report(ui, "1.0.0", "Google Pixel 8", "15 (API 35)"), {}, {})
     }
 
     @Test @RobolectricConfig(qualifiers = "w411dp-h1500dp-xhdpi")
-    fun websitesFamily() = shoot("10_websites_family") {
+    fun websitesCustomDns() = shoot("10_websites_custom_dns") {
         WebsitesScreen(
-            webOn.copy(provider = DnsProvider.CLEANBROWSING_FAMILY), webBlocking = true, strictDns = false, recent = recent.take(2), is24h = true,
+            webOn.copy(customDns = 2), webBlocking = true, strictDns = false, recent = recent.take(2), is24h = true,
             onBack = {}, onAction = {}, onSetWebBlocking = {}, onSetStrictDns = {}, onClearRecent = {}, now = noon, zone = utc,
-            provider = DnsProvider.CLEANBROWSING_FAMILY,
+            customDns = CustomDns(listOf("192.168.1.2", "2001:db8::53")), dnsNotice = true,
         )
     }
 

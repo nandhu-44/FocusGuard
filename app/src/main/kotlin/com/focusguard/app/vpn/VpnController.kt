@@ -15,7 +15,6 @@ import com.focusguard.app.data.DomainState
 import com.focusguard.app.system.Alarms
 import com.focusguard.core.lock.IntegrityKind
 import com.focusguard.core.net.BlockedLookup
-import com.focusguard.core.net.DnsProvider
 import com.focusguard.core.net.RecentLookups
 import com.focusguard.core.policy.DomainPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -54,6 +53,7 @@ class VpnController(
     private var revoked = false
     private var scheduledEdge: Long? = null
     private var privateDnsHost: String? = null
+    private var captive = false
 
     fun start() {
         scope.launch(Dispatchers.Main) { domain.collect { sync() } }
@@ -68,10 +68,10 @@ class VpnController(
         val p = domainState.policy
         val now = clock()
         val hasRules = !p.isEmpty
-        val family = c.dnsProvider.filters
+        val custom = c.customDns.isSet
         val on = c.webBlocking && !revoked
-        val enabled = on && (hasRules || family)
-        val active = enabled && (family || p.isActive(now))
+        val enabled = on && (hasRules || custom)
+        val active = enabled && (custom || p.isActive(now))
         scheduleEdge(if (enabled) p.nextChangeAt(now) else null)
         val previousPrivateDns = privateDnsHost
         privateDnsHost = readPrivateDnsHost()
@@ -83,11 +83,11 @@ class VpnController(
         filtering = on && !failed && privateDnsHost == null
         val run = wantFilter || keepAlwaysOn
         val strict = wantFilter && (c.strictDns || domainState.lockStrict)
-        val provider = if (filtering) c.dnsProvider else DnsProvider.NETWORK
-        _desired.value = if (run) Desired.Run(TunnelSpec(strict = strict, provider = provider)) else Desired.Stop
+        val servers = if (filtering) c.customDns.servers else emptyList()
+        _desired.value = if (run) Desired.Run(TunnelSpec(strict = strict, custom = servers)) else Desired.Stop
         if (run && !serviceAlive) startService()
         val state = when {
-            !hasRules && !family -> WebState.NO_RULES
+            !hasRules && !custom -> WebState.NO_RULES
             !on -> WebState.OFF
             failed -> WebState.FAILED
             privateDnsHost != null -> WebState.PRIVATE_DNS
@@ -98,7 +98,7 @@ class VpnController(
         }
         _status.value = WebStatus(
             state = state,
-            until = if ((state == WebState.ON || state == WebState.STARTING) && !family) p.activeUntil(now) else null,
+            until = if ((state == WebState.ON || state == WebState.STARTING) && !custom) p.activeUntil(now) else null,
             nextStart = if (state == WebState.WAITING) p.nextChangeAt(now) else null,
             privateDnsHost = privateDnsHost,
             strict = c.strictDns || domainState.lockStrict,
@@ -107,8 +107,15 @@ class VpnController(
             activeLists = if (active && p.isActive(now)) p.activeLists(now).map { it.listName }.distinct() else emptyList(),
             alwaysOn = alwaysOn,
             consented = consent,
-            provider = c.dnsProvider,
+            customDns = c.customDns.servers.size,
+            captive = captive,
         )
+    }
+
+    fun onCaptive(value: Boolean) {
+        if (captive == value) return
+        captive = value
+        sync()
     }
 
     fun onServiceStarted(alwaysOn: Boolean) {
