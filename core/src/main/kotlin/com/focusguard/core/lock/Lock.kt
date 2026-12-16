@@ -70,6 +70,9 @@ enum class IntegrityKind {
     APP_REINSTALLED,
     GUARD_BLOCKED,
     ADMIN_DISABLED,
+    WATCHER_STOPPED,
+    USAGE_ACCESS_OFF,
+    ENGINE_CHANGED,
 }
 
 @Serializable

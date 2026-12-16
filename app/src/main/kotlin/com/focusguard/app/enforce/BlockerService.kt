@@ -167,7 +167,7 @@ class BlockerService : AccessibilityService(), EnforcementHost {
     }
 
     override fun onBlocked(pkg: String) {
-        graph.ledger.recordBlock(now())
+        graph.ledger.recordBlock(now(), pkg)
     }
 
     override fun usage(): DayUsage? = graph.ledger.today()

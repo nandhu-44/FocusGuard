@@ -93,4 +93,21 @@ class UsageTest {
         assertTrue(today in rolled.history.days)
         assertFalse(today in rolled.rollTo(today + UsageHistory.KEEP_DAYS).history.days)
     }
+
+    @Test fun blocksAreCountedPerAppAndMergeAcrossCopies() {
+        val day = DayUsage(10).addBlock("com.a").addBlock("com.a").addBlock("com.b").addBlock()
+        assertEquals(4, day.blocks)
+        assertEquals(2, day.blocksOf("com.a"))
+        assertEquals(0, day.blocksOf("com.c"))
+        val merged = day.merge(DayUsage(10).addBlock("com.a"))
+        assertEquals(3, merged.blocksOf("com.a"))
+        assertEquals(5, merged.blocks)
+    }
+
+    @Test fun aBlockAtNightLandsOnTheRightDayForThatApp() {
+        val zone = java.time.ZoneId.of("UTC")
+        val state = UsageState(DayUsage(0)).addBlock(86_400_000L + 5, zone, "com.a")
+        assertEquals(1, state.today.blocksOf("com.a"))
+        assertEquals(1L, state.today.day)
+    }
 }

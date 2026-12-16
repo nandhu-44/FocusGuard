@@ -82,4 +82,18 @@ class ChangeClassifierTest {
         assertTrue(ChangeClassifier.looser(limit.copy(hours = nineToFive), limit))
         assertFalse(ChangeClassifier.looser(DailyLimit(minutes = 30), DailyLimit(minutes = 30, opens = 2)))
     }
+
+    @Test fun leavingAccessibilityDuringAProtectedLockIsLoosening() {
+        val after = before.copy(appBlocking = com.focusguard.core.model.AppBlocking.USAGE_ACCESS)
+        assertEquals(
+            listOf("switches app blocking to Usage access, which can't protect FocusGuard's settings"),
+            ChangeClassifier.loosening(before, after, setOf("d"), anyLock = true, protectedLock = true),
+        )
+        assertTrue(ChangeClassifier.loosening(before, after, setOf("d"), anyLock = true, protectedLock = false).isEmpty())
+        assertTrue(ChangeClassifier.loosening(after, before, setOf("d"), anyLock = true, protectedLock = true).isEmpty())
+    }
+
+    @Test fun notesNeverCountAsLoosening() {
+        assertTrue(check(edit { it.withNote("Finish the essay first") }).isEmpty())
+    }
 }

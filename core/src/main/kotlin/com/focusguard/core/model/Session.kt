@@ -57,13 +57,61 @@ data class FocusSession(
 }
 
 @Serializable
+data class FocusPreset(
+    val id: String,
+    val name: String,
+    val minutes: Int,
+    val allowOnly: Boolean = false,
+    val listIds: Set<String>? = null,
+    val allowedApps: Set<String> = emptySet(),
+    val locked: Boolean = false,
+) {
+    fun applyTo(prefs: FocusPrefs): FocusPrefs = prefs.copy(
+        minutes = minutes.coerceIn(FocusSession.MIN_MINUTES, FocusSession.MAX_MINUTES),
+        allowOnly = allowOnly,
+        listIds = listIds,
+        allowedApps = allowedApps,
+        locked = locked,
+    )
+
+    fun matches(prefs: FocusPrefs): Boolean = applyTo(prefs) == prefs
+
+    companion object {
+        const val MAX_NAME = 24
+
+        fun from(id: String, name: String, prefs: FocusPrefs): FocusPreset =
+            FocusPreset(id, name.trim().take(MAX_NAME), prefs.minutes, prefs.allowOnly, prefs.listIds, prefs.allowedApps, prefs.locked)
+    }
+}
+
+@Serializable
 data class FocusPrefs(
     val minutes: Int = 45,
     val allowOnly: Boolean = false,
     val listIds: Set<String>? = null,
     val allowedApps: Set<String> = emptySet(),
     val locked: Boolean = false,
+    val presets: List<FocusPreset> = emptyList(),
 ) {
+    val canSavePreset: Boolean get() = presets.size < MAX_PRESETS
+
+    fun withPreset(preset: FocusPreset): FocusPrefs = when {
+        preset.name.isBlank() -> this
+        presets.any { it.id == preset.id } -> copy(presets = presets.map { if (it.id == preset.id) preset else it })
+        presets.size >= MAX_PRESETS -> this
+        else -> copy(presets = presets + preset)
+    }
+
+    fun withoutPreset(id: String): FocusPrefs = copy(presets = presets.filterNot { it.id == id })
+
+    fun renamePreset(id: String, name: String): FocusPrefs {
+        val clean = name.trim().take(FocusPreset.MAX_NAME)
+        if (clean.isEmpty()) return this
+        return copy(presets = presets.map { if (it.id == id) it.copy(name = clean) else it })
+    }
+
+    fun apply(preset: FocusPreset): FocusPrefs = preset.applyTo(this)
+
     fun sessionLists(config: Config): Set<String> =
         if (allowOnly) {
             config.blocklists.filter { it.enabled && it.hasWebsiteRules }.mapTo(LinkedHashSet()) { it.id }
@@ -73,6 +121,10 @@ data class FocusPrefs(
         }
 
     fun canStart(config: Config): Boolean = allowOnly || sessionLists(config).isNotEmpty()
+
+    companion object {
+        const val MAX_PRESETS = 4
+    }
 }
 
 @Serializable

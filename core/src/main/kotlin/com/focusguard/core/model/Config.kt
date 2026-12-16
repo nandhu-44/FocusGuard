@@ -10,6 +10,9 @@ enum class Goal { DAILY_GUARD, EXAM_LOCK_IN, GUARDIAN }
 enum class ThemeMode { DARK, LIGHT, SYSTEM }
 
 @Serializable
+enum class AppBlocking { ACCESSIBILITY, USAGE_ACCESS }
+
+@Serializable
 data class Config(
     val schemaVersion: Int = CURRENT_SCHEMA,
     val onboardingDone: Boolean = false,
@@ -23,6 +26,7 @@ data class Config(
     val dynamicColor: Boolean = false,
     val hideNotifications: Boolean = false,
     val dnsProvider: DnsProvider = DnsProvider.NETWORK,
+    val appBlocking: AppBlocking = AppBlocking.ACCESSIBILITY,
 ) {
     fun blocklist(id: String): Blocklist? = blocklists.firstOrNull { it.id == id }
 

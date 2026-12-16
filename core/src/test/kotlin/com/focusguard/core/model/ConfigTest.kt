@@ -40,8 +40,9 @@ class ConfigTest {
         assertEquals(
             """{"schemaVersion":1,"onboardingDone":true,"goal":"GUARDIAN","themeMode":"DARK","blocklists":[{"id":"b1","name":"Study",""" +
                 """"apps":["com.game"],"services":[],"domains":[],"activation":{"type":"schedule","schedule":{"days":31,""" +
-                """"ranges":[{"startMinute":540,"endMinute":1020}]}},"enabled":true}],"alwaysAllowed":[],"webBlocking":true,"strictDns":false,""" +
-                """"focus":{"minutes":45,"allowOnly":false,"listIds":null,"allowedApps":[],"locked":false},"dynamicColor":false,"hideNotifications":false,"dnsProvider":"NETWORK"}""",
+                """"ranges":[{"startMinute":540,"endMinute":1020}]}},"enabled":true,"note":""}],"alwaysAllowed":[],"webBlocking":true,"strictDns":false,""" +
+                """"focus":{"minutes":45,"allowOnly":false,"listIds":null,"allowedApps":[],"locked":false,"presets":[]},"dynamicColor":false,"hideNotifications":false,""" +
+                """"dnsProvider":"NETWORK","appBlocking":"ACCESSIBILITY"}""",
             text,
         )
     }
@@ -118,5 +119,20 @@ class ConfigTest {
         assertEquals(60, TimeRange(600, 660).lengthMinutes)
         assertEquals(180, TimeRange(1320, 60).lengthMinutes)
         assertEquals(1440, TimeRange(0, 0).lengthMinutes)
+    }
+
+    @Test fun notesAreTidiedAndCapped() {
+        val list = Blocklist("a", "A").withNote("  Finish\n the   essay  ")
+        assertEquals("Finish the essay", list.note)
+        assertEquals(Blocklist.MAX_NOTE, Blocklist("a", "A").withNote("x".repeat(500)).note.length)
+    }
+
+    @Test fun olderConfigsWithoutTheNewFieldsStillLoad() {
+        val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+        val old = """{"schemaVersion":1,"blocklists":[{"id":"a","name":"A","apps":["com.a"]}],"focus":{"minutes":30}}"""
+        val config = json.decodeFromString(Config.serializer(), old)
+        assertEquals(AppBlocking.ACCESSIBILITY, config.appBlocking)
+        assertEquals("", config.blocklists.single().note)
+        assertTrue(config.focus.presets.isEmpty())
     }
 }

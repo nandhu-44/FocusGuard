@@ -49,10 +49,19 @@ data class Blocklist(
     val domains: Set<String> = emptySet(),
     val activation: Activation = Activation.Always,
     val enabled: Boolean = true,
+    val note: String = "",
 ) {
     val isEmpty: Boolean get() = apps.isEmpty() && services.isEmpty() && domains.isEmpty()
 
     val packages: Set<String> get() = apps + ServiceCatalog.packagesFor(services)
 
     val hasWebsiteRules: Boolean get() = domains.isNotEmpty() || services.any { ServiceCatalog.byId(it)?.appOnly == false }
+
+    fun withNote(text: String): Blocklist = copy(note = cleanNote(text))
+
+    companion object {
+        const val MAX_NOTE = 120
+
+        fun cleanNote(text: String): String = text.replace(Regex("\\s+"), " ").trim().take(MAX_NOTE)
+    }
 }

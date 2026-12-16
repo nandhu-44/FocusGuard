@@ -2,12 +2,13 @@ package com.focusguard.core.lock
 
 import com.focusguard.core.catalog.ServiceCatalog
 import com.focusguard.core.model.Activation
+import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
 import com.focusguard.core.model.DailyLimit
 
 object ChangeClassifier {
-    fun loosening(before: Config, after: Config, lockedLists: Set<String>, anyLock: Boolean): List<String> {
+    fun loosening(before: Config, after: Config, lockedLists: Set<String>, anyLock: Boolean, protectedLock: Boolean = false): List<String> {
         val reasons = ArrayList<String>()
         for (id in lockedLists) {
             val old = before.blocklist(id) ?: continue
@@ -27,6 +28,9 @@ object ChangeClassifier {
             if (before.webBlocking && !after.webBlocking && (lockedSites || before.dnsProvider.filters)) reasons += "turns website blocking off"
             if (before.dnsProvider.filters && after.dnsProvider != before.dnsProvider) reasons += "changes the family filter"
             if (before.hideNotifications && !after.hideNotifications) reasons += "stops hiding notifications from blocked apps"
+        }
+        if (protectedLock && before.appBlocking == AppBlocking.ACCESSIBILITY && after.appBlocking == AppBlocking.USAGE_ACCESS) {
+            reasons += "switches app blocking to Usage access, which can't protect FocusGuard's settings"
         }
         return reasons
     }

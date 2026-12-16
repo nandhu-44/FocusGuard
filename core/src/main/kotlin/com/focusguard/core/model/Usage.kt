@@ -11,6 +11,7 @@ data class DayUsage(
     val opens: Map<String, Int> = emptyMap(),
     val blocks: Int = 0,
     val focusMs: Long = 0,
+    val blockedApps: Map<String, Int> = emptyMap(),
 ) {
     val screenMs: Long get() = ms.values.sum()
     val totalOpens: Int get() = opens.values.sum()
@@ -25,7 +26,12 @@ data class DayUsage(
 
     fun addOpen(pkg: String): DayUsage = copy(opens = opens + (pkg to (opens[pkg] ?: 0) + 1))
 
-    fun addBlock(): DayUsage = copy(blocks = blocks + 1)
+    fun addBlock(pkg: String? = null): DayUsage = copy(
+        blocks = blocks + 1,
+        blockedApps = if (pkg == null) blockedApps else blockedApps + (pkg to (blockedApps[pkg] ?: 0) + 1),
+    )
+
+    fun blocksOf(pkg: String): Int = blockedApps[pkg] ?: 0
 
     fun addFocus(deltaMs: Long): DayUsage = if (deltaMs <= 0) this else copy(focusMs = focusMs + deltaMs)
 
@@ -35,6 +41,7 @@ data class DayUsage(
         opens = (opens.keys + other.opens.keys).associateWith { (opens[it] ?: 0) + (other.opens[it] ?: 0) },
         blocks = blocks + other.blocks,
         focusMs = focusMs + other.focusMs,
+        blockedApps = (blockedApps.keys + other.blockedApps.keys).associateWith { (blockedApps[it] ?: 0) + (other.blockedApps[it] ?: 0) },
     )
 }
 
@@ -88,7 +95,7 @@ data class UsageState(val today: DayUsage, val history: UsageHistory = UsageHist
 
     fun addOpen(pkg: String, atMs: Long, zone: ZoneId): UsageState = onDay(DayMath.epochDay(atMs, zone)) { it.addOpen(pkg) }
 
-    fun addBlock(atMs: Long, zone: ZoneId): UsageState = onDay(DayMath.epochDay(atMs, zone)) { it.addBlock() }
+    fun addBlock(atMs: Long, zone: ZoneId, pkg: String? = null): UsageState = onDay(DayMath.epochDay(atMs, zone)) { it.addBlock(pkg) }
 
     private fun onDay(day: Long, change: (DayUsage) -> DayUsage): UsageState = when {
         day == today.day -> copy(today = change(today))

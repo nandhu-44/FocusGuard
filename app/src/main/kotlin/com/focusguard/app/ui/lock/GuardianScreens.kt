@@ -247,6 +247,9 @@ fun IntegrityEvent.describe(): String = when (kind) {
         else -> "FocusGuard's App info was paused during a lock"
     }
     IntegrityKind.ADMIN_DISABLED -> "The uninstall shield was turned off during a lock"
+    IntegrityKind.WATCHER_STOPPED -> "App blocking stopped running during a lock"
+    IntegrityKind.USAGE_ACCESS_OFF -> "Usage access was turned off during a lock"
+    IntegrityKind.ENGINE_CHANGED -> if (detail.isEmpty()) "The way FocusGuard closes apps changed" else "FocusGuard now closes apps using $detail"
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

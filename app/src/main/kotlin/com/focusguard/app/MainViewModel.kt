@@ -250,7 +250,13 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         val runtime = graph.stateStore.state.first()
         graph.awaitClock()
         val now = graph.now()
-        val reasons = ChangeClassifier.loosening(before, transform(before), LockMachine.lockedLists(runtime, now), LockMachine.active(runtime, now).isNotEmpty())
+        val reasons = ChangeClassifier.loosening(
+            before,
+            transform(before),
+            LockMachine.lockedLists(runtime, now),
+            LockMachine.active(runtime, now).isNotEmpty(),
+            protectedLock = LockMachine.guarded(runtime, now) != null,
+        )
         if (reasons.isEmpty()) {
             graph.configStore.update(transform)
             onDone()

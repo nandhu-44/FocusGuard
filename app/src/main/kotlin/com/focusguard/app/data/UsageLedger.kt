@@ -87,7 +87,7 @@ class UsageLedger(
 
     fun recordOpen(pkg: String, atMs: Long) = update { it.addOpen(pkg, atMs, zone()) }
 
-    fun recordBlock(atMs: Long) = update { it.addBlock(atMs, zone()) }
+    fun recordBlock(atMs: Long, pkg: String? = null) = update { it.addBlock(atMs, zone(), pkg) }
 
     fun recordFocus(fromMs: Long, toMs: Long) = update { it.addFocus(fromMs, toMs, zone()) }
 
