@@ -156,7 +156,7 @@ class ArchitectureTest {
         val resources = File("src/main/res").walkTopDown().filter { it.isFile && it.extension == "xml" }.toList()
         val bypassBlocklistsAndMigration = setOf("Tunnel.kt", "DnsSafety.kt", "ConfigMigrations.kt")
         val providers = Regex(
-            "(?i)\\b(cloudflare|cleanbrowsing|adguard|quad9|opendns|nextdns|controld|mullvad)|\\b1\\.[01]\\.[01]\\.[0-9]\\b|\\b8\\.8\\.[48]\\.[48]\\b|\\b9\\.9\\.9\\.9\\b|185\\.228\\.16[89]|94\\.140\\.1[45]",
+            "(?i)\\b(cloudflare|cleanbrowsing|adguard|quad9|opendns|nextdns|controld|mullvad|pi-?hole)|\\b1\\.[01]\\.[01]\\.[0-9]\\b|\\b8\\.8\\.[48]\\.[48]\\b|\\b9\\.9\\.9\\.9\\b|185\\.228\\.16[89]|94\\.140\\.1[45]",
         )
         assertTrue(core.isNotEmpty())
         val offenders = (sources + core + resources).filter { it.name !in bypassBlocklistsAndMigration && providers.containsMatchIn(it.readText()) }

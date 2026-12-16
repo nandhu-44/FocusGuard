@@ -13,7 +13,7 @@
 ## Features
 
 - **Block lists:** 50 curated services (every app variant plus its websites) or any installed app, active always, on a weekly schedule, or with daily limits on time, opens, and allowed hours.
-- **System-wide website blocking:** an on-device DNS filter that blocks distracting domains across every browser and app, with optional strict mode and family filters (Cloudflare, CleanBrowsing, or AdGuard).
+- **System-wide website blocking:** an on-device DNS filter that blocks distracting domains across every browser and app, with optional strict mode and your own custom DNS server.
 - **Focus sessions & Exam mode:** start a focus session (block lists or allow-only mode) or lock in until an exam date, with guided app uninstalls and one-tap reinstalls from the Exam Vault afterward.
 - **Guardian locks:** keep strict rules locked until your timer ends. Pair a trusted friend or parent using any authenticator app (plus an optional PIN) for timed breaks or early unlocks, alongside a built-in timed emergency exit.
 - **Lock protection:** during a protected lock, a separate FocusGuard Protection switch shields FocusGuard's uninstall prompts (including the one on your home screen), App info, and Accessibility screens, then turns itself off when the lock ends. An optional uninstall shield makes Android refuse to uninstall FocusGuard from anywhere until then.
@@ -35,7 +35,7 @@ If there's enough interest, FocusGuard may become fully open source and come to 
 
 Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44/FocusGuard/releases) and open it on your phone. FocusGuard requires Android 8.0 or later.
 
-**Known issue with UPI and payment apps:** some payment and banking apps (such as Google Pay and super.money) block access or refuse payments while any third-party Accessibility service is enabled, even though FocusGuard's app blocker only sees which app opens and never reads your screen. Until a non-Accessibility option is ready, use another UPI app or turn FocusGuard's Accessibility switches off (Google Pay also requires a phone restart afterward).
+**UPI and payment apps:** some payment and banking apps (such as Google Pay and super.money) refuse to work while any third-party Accessibility service is on. Choose **Payment-app friendly** app blocking in onboarding or in Settings under App blocker. It uses Usage access instead of Accessibility, so these apps keep working. Google Pay may need one phone restart after Accessibility is turned off.
 
 On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
 

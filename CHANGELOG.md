@@ -2,6 +2,23 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## v1.5.0: Works with payment apps
+
+_Released 2026-12-16_
+
+#### Changes
+- **Payment-app friendly app blocking:** a new way to close blocked apps that doesn't use Accessibility at all. It uses Usage access to see which app is open, and Display over other apps only so the block screen can open on top. FocusGuard never draws over other apps. Choose it in onboarding or in Settings under App blocker. Google Pay, super.money and other UPI apps that refuse to work while any Accessibility service is on should work with it. Accessibility stays available and is still the only way to protect FocusGuard's own settings during a lock.
+- **Custom DNS:** website blocking can send lookups for sites you haven't blocked to a DNS server you choose, by IP address. If you used a family filter before, FocusGuard moves it over to the same servers and tells you once. On a Wi-Fi sign-in page, FocusGuard uses the network's own DNS until you're signed in.
+- **No more fallback DNS:** if a network has no DNS servers yet, FocusGuard waits for them instead of sending lookups elsewhere.
+
+#### Improvements
+- **Status chips on Today:** what's on shows as small chips under the main card, and "What's on" opens the full list. Focus and Exam mode sit higher, so they fit on small phones.
+- **Limit bars:** each list with a time limit shows how much of today's limit is used, and says when it's used up.
+- **Templates:** start a new list from Night wind-down, Study hours or Social limit, filled in with the apps you have installed.
+- **Reminder notes:** add a short note to a list, and the block screen shows it, along with how many times you've been stopped today.
+- **Focus presets:** save up to four focus setups and start them with one tap. The session shows a countdown ring, and holding to start or stop gives a small buzz.
+- **Focus tile:** a Quick Settings tile starts your first preset or opens the running session.
+
 ## v1.4.0: Payment apps and FocusGuard Protection
 
 _Released 2026-12-14_

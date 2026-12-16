@@ -66,13 +66,19 @@
         </li>
         <li>
           <h2>Turn on the app blocker</h2>
-          <p>Tap <strong>Open Accessibility settings</strong>, find FocusGuard (on some phones it's under <strong>Downloaded apps</strong> or <strong>Installed apps</strong>), and switch it on.</p>
+          <p>Choose how FocusGuard closes the apps you block. Either way it only sees which app opens, never what's on your screen.</p>
+          <ul>
+            <li><strong>Instant, uses Accessibility</strong> closes blocked apps the moment they open, and can protect FocusGuard's own settings during a lock.</li>
+            <li><strong>Payment-app friendly, uses Usage access</strong> checks the app in front about once a second, so a blocked app can show for a moment. Pick this if you pay with Google Pay, super.money or another UPI app on this phone.</li>
+          </ul>
+          <p>For <strong>Instant</strong>, tap <strong>Open Accessibility settings</strong>, find FocusGuard (on some phones it's under <strong>Downloaded apps</strong> or <strong>Installed apps</strong>), and switch it on.</p>
           <div class="callout warn">
-            <p><span class="label">Switch greyed out?</span>Android 13 and later hold back accessibility for apps installed from a file. Open FocusGuard's <strong>App info</strong>, tap <strong>⋮</strong> in the top corner, choose <strong>Allow restricted settings</strong>, then switch FocusGuard on in Accessibility again. You only need to do this once.</p>
+            <p><span class="label">Switch greyed out?</span>Android 13 and later hold back these settings for apps installed from a file. Open FocusGuard's <strong>App info</strong>, tap <strong>⋮</strong> in the top corner, choose <strong>Allow restricted settings</strong>, then switch FocusGuard on again. You only need to do this once.</p>
           </div>
           <div class="callout tip">
             <p><span class="label">What Accessibility is for</span>FocusGuard uses it to see which app is opening, so it can show the block screen. It never sees what's on your screen. During a protected lock, a separate switch, FocusGuard Protection, also watches FocusGuard's own settings screens, and it turns itself off when the lock ends.</p>
           </div>
+          <p>For <strong>Payment-app friendly</strong>, tap <strong>Allow Usage access</strong> and switch FocusGuard on, then <strong>Allow opening the block screen</strong>. Android calls this <strong>Display over other apps</strong>. FocusGuard never draws over other apps; it only needs it to open its block screen. Allowing it to run in the background is optional, and stops Android pausing app blocking to save battery.</p>
         </li>
         <li>
           <h2>Allow website blocking</h2>

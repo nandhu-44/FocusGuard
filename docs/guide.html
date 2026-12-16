@@ -107,14 +107,14 @@
                 <p>Website blocking runs as a small VPN that stays on your phone and carries only DNS lookups. Sites in your lists stop loading in every browser and app, and everything else is untouched. Find it in <span class="path">Settings → Website blocking</span>.</p>
                 <ul>
                   <li><strong>Strict mode</strong> also covers apps that ask public DNS services directly, and steers browsers away from their own encrypted DNS.</li>
-                  <li><strong>Family filter</strong> adds a filter on top of your lists: Cloudflare for Families (adult sites and malware), CleanBrowsing Family (adult sites, SafeSearch and YouTube Restricted Mode) or AdGuard Family (adult sites, ads and trackers, and SafeSearch).</li>
+                  <li><strong>Custom DNS</strong> sends lookups for sites you haven't blocked to a DNS server you choose, by IP address, such as a filtering service or your own server. Leave it empty to use your network's DNS. On a Wi-Fi sign-in page, FocusGuard uses the network's DNS until you're signed in.</li>
                   <li><strong>Recently blocked</strong> shows which sites were stopped, and when.</li>
                 </ul>
                 <div class="callout tip">
                   <p><span class="label">Tip</span>Keep Android's Private DNS on <strong>Automatic</strong> or <strong>Off</strong> so lookups reach FocusGuard.</p>
                 </div>
               </div>
-              <figure class="phone"><img src="screenshots/readme/websites.png" width="822" height="1782" loading="lazy" alt="Website blocking screen with strict mode, family filters and recently blocked sites"></figure>
+              <figure class="phone"><img src="screenshots/readme/websites.png" width="822" height="1782" loading="lazy" alt="Website blocking screen with strict mode, custom DNS and recently blocked sites"></figure>
             </div>
           </section>
 
@@ -179,7 +179,7 @@
             <div class="with-shot">
               <div>
                 <p>During a lock with protection on, FocusGuard covers its own uninstall prompts, including the one on your home screen, plus its App info page and Accessibility page, so the lock holds until it ends.</p>
-                <p>This runs as a separate switch, <strong>FocusGuard Protection</strong>. After you start a protected lock, FocusGuard takes you to switch it on in Accessibility, and it turns itself off when the lock ends. The app blocker itself never reads your screen, though some UPI and payment apps still block any third-party Accessibility service (see the <a href="faq.html#payments">FAQ</a>).</p>
+                <p>This runs as a separate switch, <strong>FocusGuard Protection</strong>. After you start a protected lock, FocusGuard takes you to switch it on in Accessibility, and it turns itself off when the lock ends. FocusGuard Protection needs the Accessibility app blocker. With Payment-app friendly blocking, which keeps UPI and payment apps working, FocusGuard can't cover these screens (see the <a href="faq.html#payments">FAQ</a>).</p>
                 <p>Everything else keeps working: Settings search, other apps' pages, permission prompts and uninstalling other apps. Protection ends with the lock, and the emergency exit always works.</p>
                 <p>For the strongest protection, turn on the <strong>uninstall shield</strong> in <span class="path">Settings → Lock protection</span>, or when you start a lock. Android then won't uninstall FocusGuard from anywhere, including app stores and app managers, until the lock ends. It uses Android's Device Admin with no extra powers, so it can't lock, wipe or change anything on your phone, and it turns itself off when the lock ends.</p>
                 <div class="callout tip">
