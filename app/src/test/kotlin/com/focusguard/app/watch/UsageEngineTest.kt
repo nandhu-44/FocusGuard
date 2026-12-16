@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +33,8 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSettings
+import org.robolectric.shadows.ShadowUsageStatsManager
 import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -48,7 +51,13 @@ class UsageEngineTest {
 
     @Before fun grantUsageAccess() {
         shadowOf(app).grantPermissions(Manifest.permission.PACKAGE_USAGE_STATS)
+        BlockAcks.reset()
     }
+
+    @After fun clearAcks() {
+        BlockAcks.reset()
+    }
+
 
     private fun idleUntil(what: String, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + 10_000
@@ -66,66 +75,106 @@ class UsageEngineTest {
         }
     }
 
+    private fun resumed(pkg: String, at: Long) {
+        val event = ShadowUsageStatsManager.EventBuilder.buildEvent().setPackage(pkg).setTimeStamp(at).setEventType(UsageEvents.Event.ACTIVITY_RESUMED).build()
+        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent(event)
+    }
+
     private fun startedActivities(): List<Intent> = generateSequence { shadowOf(app).nextStartedActivity }.toList()
 
     @Test fun aBlockedAppSeenInUsageEventsOpensTheBlockScreen() {
         useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.blocked"))))
         idleUntil("the policy watches the app") { "com.example.blocked" in graph.policyRepository.policy.value.watchedPackages }
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
-        assertTrue(AppWatchService.running.value)
-        val worker = shadowOf(service.watcher.looper!!)
-        worker.idle()
-        assertTrue(service.watcher.polling)
-        startedActivities()
-        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.example.blocked", System.currentTimeMillis(), UsageEvents.Event.ACTIVITY_RESUMED)
-        var opened = false
-        repeat(10) {
-            if (opened) return@repeat
-            worker.idleFor(Duration.ofSeconds(1))
-            repeat(5) {
-                shadowOf(Looper.getMainLooper()).idle()
-                Thread.sleep(10)
+        try {
+            assertTrue(AppWatchService.running.value)
+            val worker = shadowOf(service.watcher.looper!!)
+            worker.idle()
+            assertTrue(service.watcher.polling)
+            startedActivities()
+            resumed("com.example.blocked", System.currentTimeMillis())
+            var opened = false
+            repeat(10) {
+                if (opened) return@repeat
+                worker.idleFor(Duration.ofSeconds(1))
+                repeat(5) {
+                    shadowOf(Looper.getMainLooper()).idle()
+                    Thread.sleep(10)
+                }
+                opened = startedActivities().any { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == "com.example.blocked" }
             }
-            opened = startedActivities().any { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == "com.example.blocked" }
+            assertTrue(opened, "the block screen opens")
+        } finally {
+            service.onDestroy()
         }
-        assertTrue(opened, "the block screen opens")
-        service.onDestroy()
     }
 
     @Test fun anAppAlreadyOpenWhenTheWatcherStartsIsCaughtByTheColdLookback() {
         useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.alreadyopen"))))
         idleUntil("the policy watches the app") { "com.example.alreadyopen" in graph.policyRepository.policy.value.watchedPackages }
-        shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent("com.example.alreadyopen", System.currentTimeMillis() - 12 * 60_000L, UsageEvents.Event.ACTIVITY_RESUMED)
+        resumed("com.example.alreadyopen", System.currentTimeMillis() - 12 * 60_000L)
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
-        shadowOf(service.watcher.looper!!).idle()
-        var seen = emptyList<Intent>()
-        idleUntil("the block screen opens") {
-            seen = seen + startedActivities()
-            seen.any { it.component?.className == BlockActivity::class.java.name }
+        try {
+            shadowOf(service.watcher.looper!!).idle()
+            var seen = emptyList<Intent>()
+            idleUntil("the block screen opens") {
+                seen = seen + startedActivities()
+                seen.any { it.component?.className == BlockActivity::class.java.name }
+            }
+        } finally {
+            service.onDestroy()
         }
-        service.onDestroy()
     }
 
     @Test fun pollingStopsWhenTheScreenTurnsOffAndResumesOnUnlock() {
         useUsageAccess()
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
-        shadowOf(service.watcher.looper!!).idle()
-        assertTrue(service.watcher.polling)
-        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
-        idleUntil("polling pauses") { !service.watcher.polling }
-        app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
-        idleUntil("polling resumes") { service.watcher.polling }
-        service.onDestroy()
+        try {
+            shadowOf(service.watcher.looper!!).idle()
+            assertTrue(service.watcher.polling)
+            app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+            idleUntil("polling pauses") { !service.watcher.polling }
+            app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+            idleUntil("polling resumes") { service.watcher.polling }
+        } finally {
+            service.onDestroy()
+        }
     }
 
     @Test fun switchingBackToAccessibilityStopsTheWatcher() {
         useUsageAccess()
         val service = Robolectric.buildService(AppWatchService::class.java).create().get()
-        idleUntil("it starts") { AppWatchService.running.value }
-        runBlocking { graph.configStore.update { it.copy(appBlocking = AppBlocking.ACCESSIBILITY) } }
-        idleUntil("it stops itself") { shadowOf(service).isStoppedBySelf }
-        service.onDestroy()
+        try {
+            idleUntil("it starts") { AppWatchService.running.value }
+            runBlocking { graph.configStore.update { it.copy(appBlocking = AppBlocking.ACCESSIBILITY) } }
+            idleUntil("it stops itself") { shadowOf(service).isStoppedBySelf }
+        } finally {
+            service.onDestroy()
+        }
         assertFalse(AppWatchService.running.value)
+        assertFalse(graph.runtime.value?.integrity.orEmpty().any { it.kind == IntegrityKind.WATCHER_STOPPED }, "an intentional switch is not tampering")
+    }
+
+    @Test fun reopeningAnAppRightAfterItsBlockScreenShowedBlocksItAgain() {
+        val launcher = BlockLauncher(app, ackMs = 200)
+        launcher.show("com.example.reopened", block)
+        val first = startedActivities().single { it.component?.className == BlockActivity::class.java.name }
+        BlockAcks.ack(first.getLongExtra(BlockActivity.EXTRA_TOKEN, 0L))
+        launcher.show("com.example.reopened", block)
+        assertEquals(1, startedActivities().count { it.component?.className == BlockActivity::class.java.name }, "a block that already showed doesn't stop the next one")
+        launcher.dispose()
+    }
+
+    @Test fun anEarlierAppsTimeoutDoesNotClearTheNextAppsPendingBlock() {
+        val launcher = BlockLauncher(app, ackMs = 200)
+        launcher.show("com.example.first", block)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(100))
+        launcher.show("com.example.second", block)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(150))
+        launcher.show("com.example.second", block)
+        val seconds = startedActivities().count { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == "com.example.second" }
+        assertEquals(1, seconds, "the second app is still waiting for its own screen")
+        launcher.dispose()
     }
 
     @Test fun aHeldBackBlockScreenFallsBackToANotification() {
@@ -166,7 +215,7 @@ class UsageEngineTest {
     @Test fun theWatcherStartsOnlyWhenUsageAccessIsChosen() {
         runBlocking { graph.configStore.update { it.copy(onboardingDone = true, appBlocking = AppBlocking.ACCESSIBILITY) } }
         idleUntil("the controller settles") { !graph.watchController.wanted }
-        generateSequence { shadowOf(app).nextStartedService }.toList()
+        while (shadowOf(app).nextStartedService != null) continue
         useUsageAccess()
         idleUntil("the watcher is wanted") { graph.watchController.wanted }
         val started = generateSequence { shadowOf(app).nextStartedService }.toList()
@@ -183,14 +232,18 @@ class UsageEngineTest {
                 graph.runtime.first { state -> state?.locks?.isNotEmpty() == true }
             }
         }
+        ShadowSettings.setCanDrawOverlays(true)
         val service = Robolectric.setupService(BlockerService::class.java)
-        BlockerService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
-        idleUntil("the blocker runs") { BlockerService.running.value }
         val vm = MainViewModel(graph)
         val ui = vm.viewModelScope.launch { vm.state.collect {} }
-        vm.setAppBlocking(AppBlocking.USAGE_ACCESS)
-        idleUntil("the blocker steps aside") { !BlockerService.running.value }
-        service.onDestroy()
+        try {
+            BlockerService::class.java.getDeclaredMethod("onServiceConnected").apply { isAccessible = true }.invoke(service)
+            idleUntil("the blocker runs") { BlockerService.running.value }
+            vm.setAppBlocking(AppBlocking.USAGE_ACCESS)
+            idleUntil("the blocker steps aside") { !BlockerService.running.value }
+        } finally {
+            service.onDestroy()
+        }
         idleUntil("the engine change is logged") { graph.runtime.value?.integrity?.any { it.kind == IntegrityKind.ENGINE_CHANGED } == true }
         val kinds = graph.runtime.value!!.integrity.map { it.kind }
         assertFalse(IntegrityKind.BLOCKER_STOPPED in kinds, "an intentional switch is not tampering")
@@ -215,5 +268,57 @@ class UsageEngineTest {
         assertEquals(AppBlocking.ACCESSIBILITY, runBlocking { graph.configStore.config.first() }.appBlocking)
         vm.dismissGuardian()
         ui.cancel()
+    }
+
+    private fun lockedIn(engine: AppBlocking) = runBlocking {
+        withTimeout(5_000) {
+            graph.awaitClock()
+            val now = graph.now()
+            graph.configStore.update { it.copy(onboardingDone = true, appBlocking = engine) }
+            graph.stateStore.update { it.copy(locks = listOf(Lock("p", startedAt = now - 1_000, endsAt = now + Lock.HOUR_MS))) }
+            graph.runtime.first { state -> state?.locks?.isNotEmpty() == true }
+        }
+    }
+
+    private fun askedBeforeSwitchingTo(engine: AppBlocking, from: AppBlocking) {
+        val vm = MainViewModel(graph)
+        val ui = vm.viewModelScope.launch { vm.state.collect {} }
+        try {
+            idleUntil("the screen loads") { vm.state.value != null }
+            vm.setAppBlocking(engine)
+            idleUntil("the guardian is asked") { vm.state.value?.guardian?.request != null }
+            assertEquals(from, runBlocking { graph.configStore.config.first() }.appBlocking)
+            vm.dismissGuardian()
+        } finally {
+            ui.cancel()
+        }
+    }
+
+    @Test fun duringAnyLockSwitchingToAccessibilityBeforeItsOnNeedsTheGuardian() {
+        lockedIn(AppBlocking.USAGE_ACCESS)
+        askedBeforeSwitchingTo(AppBlocking.ACCESSIBILITY, from = AppBlocking.USAGE_ACCESS)
+    }
+
+    @Test fun duringAnyLockSwitchingToUsageAccessBeforeItsSetUpNeedsTheGuardian() {
+        ShadowSettings.setCanDrawOverlays(false)
+        lockedIn(AppBlocking.ACCESSIBILITY)
+        askedBeforeSwitchingTo(AppBlocking.USAGE_ACCESS, from = AppBlocking.ACCESSIBILITY)
+    }
+
+    @Test fun reTappingTheChosenEngineLogsNothing() {
+        runBlocking { graph.configStore.update { it.copy(onboardingDone = true, appBlocking = AppBlocking.USAGE_ACCESS) } }
+        val vm = MainViewModel(graph)
+        val ui = vm.viewModelScope.launch { vm.state.collect {} }
+        try {
+            idleUntil("the screen loads") { vm.state.value?.config?.appBlocking == AppBlocking.USAGE_ACCESS }
+            vm.setAppBlocking(AppBlocking.USAGE_ACCESS)
+            repeat(20) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            assertFalse(graph.runtime.value?.integrity.orEmpty().any { it.kind == IntegrityKind.ENGINE_CHANGED })
+        } finally {
+            ui.cancel()
+        }
     }
 }

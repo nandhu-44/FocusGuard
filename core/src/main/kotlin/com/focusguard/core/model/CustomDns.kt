@@ -32,7 +32,7 @@ sealed interface CustomDnsInput {
                 val address = IpLiteral.parse(entry)
                     ?: return Invalid(if (entry.any { it.isLetter() && it.lowercaseChar() !in 'a'..'f' }) "Enter the server's IP address, like 192.168.1.2, not its name." else "\"$entry\" isn't an IP address.")
                 problem(address)?.let { return Invalid(it) }
-                chosen.putIfAbsent(address, entry.removePrefix("[").removeSuffix("]").lowercase())
+                chosen.putIfAbsent(address, IpLiteral.unbracket(entry.trim()).lowercase())
             }
             return Valid(chosen.values.toList())
         }
@@ -42,7 +42,7 @@ sealed interface CustomDnsInput {
             address.isLoopbackAddress -> "${address.text()} is this phone's own address."
             address.isMulticastAddress -> "${address.text()} is a multicast address."
             address.isLinkLocalAddress -> "${address.text()} is a link-local address, which can't be used here."
-            address in Tunnel.dnsServers -> "${address.text()} is FocusGuard's own address."
+            address in Tunnel.ownAddresses -> "${address.text()} is FocusGuard's own address."
             address is Inet4Address && address.address.all { it == BROADCAST } -> "${address.text()} is the broadcast address."
             else -> null
         }

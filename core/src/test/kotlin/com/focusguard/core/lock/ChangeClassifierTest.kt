@@ -95,6 +95,21 @@ class ChangeClassifierTest {
         assertTrue(ChangeClassifier.loosening(after, before, setOf("d"), anyLock = true, protectedLock = true).isEmpty())
     }
 
+    @Test fun duringAnyLockSwitchingToAnEngineThatIsNotSetUpIsLoosening() {
+        val usage = before.copy(appBlocking = com.focusguard.core.model.AppBlocking.USAGE_ACCESS)
+        assertEquals(
+            listOf("switches app blocking to Accessibility before it's set up, which stops blocking apps"),
+            ChangeClassifier.loosening(usage, before, emptySet(), anyLock = true, engineReady = false),
+        )
+        assertEquals(
+            listOf("switches app blocking to Usage access before it's set up, which stops blocking apps"),
+            ChangeClassifier.loosening(before, usage, emptySet(), anyLock = true, engineReady = false),
+        )
+        assertTrue(ChangeClassifier.loosening(before, usage, emptySet(), anyLock = true, engineReady = true).isEmpty())
+        assertTrue(ChangeClassifier.loosening(before, usage, emptySet(), anyLock = false, engineReady = false).isEmpty())
+        assertEquals(1, ChangeClassifier.loosening(before, usage, setOf("d"), anyLock = true, protectedLock = true, engineReady = false).size)
+    }
+
     @Test fun notesNeverCountAsLoosening() {
         assertTrue(check(edit { it.withNote("Finish the essay first") }).isEmpty())
     }

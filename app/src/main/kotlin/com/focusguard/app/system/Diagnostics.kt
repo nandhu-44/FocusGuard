@@ -23,8 +23,8 @@ object Diagnostics {
             if (state.health.usageEngine) {
                 add(
                     "Usage engine: usage access ${yes(state.health.usageAccess)} · block screen allowed ${yes(state.health.overlayAllowed)} · " +
-                        "running ${yes(state.health.watcherRunning)} · held back ${yes(state.health.blockHeldBack)} · battery unrestricted ${yes(state.health.batteryUnrestricted)} · " +
-                        "accessibility still on ${yes(state.health.accessibilityEnabled)}",
+                        "running ${yes(state.health.watcherRunning)} · start refused ${yes(state.health.watcherRefused)} · held back ${yes(state.health.blockHeldBack)} · battery unrestricted ${yes(state.health.batteryUnrestricted)} · " +
+                        "accessibility still on ${yes(state.health.accessibilityEnabled || state.health.protectionEnabled)}",
                 )
             }
             add("Notification hiding: ${on(config.hideNotifications)} · access ${yes(state.health.notificationAccess)} · running ${yes(state.health.notificationListening)}")

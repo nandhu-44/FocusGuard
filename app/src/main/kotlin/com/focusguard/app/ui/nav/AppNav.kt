@@ -170,7 +170,13 @@ fun MainScaffold(
                         hideNotifications = state.config.hideNotifications,
                         hasGuardian = state.hasGuardian,
                     ),
-                    onTurnOn = { if (state.health.usageEngine) navController.navigate(AppBlockingRoute) else actions.onOpenAccessibility() },
+                    onTurnOn = {
+                        when {
+                            state.health.usageEngine && state.health.needsRestart -> actions.onRestartWatcher()
+                            state.health.usageEngine -> navController.navigate(AppBlockingRoute)
+                            else -> actions.onOpenAccessibility()
+                        }
+                    },
                     onStartFocus = { navController.openTab(Tab.FOCUS) },
                     onExamMode = { navController.navigate(ExamRoute) },
                     onBlockApps = { navController.openTab(Tab.BLOCKS) },
@@ -296,6 +302,7 @@ fun MainScaffold(
                         onClearVault = actions.onClearVault,
                         serviceAppsLoaded = state.serviceAppsLoaded,
                         reusableListId = state.examReusableListId,
+                        usageEngine = state.health.usageEngine,
                     )
                 }
             }
@@ -316,6 +323,7 @@ fun MainScaffold(
                     onRequestEmergency = actions.onRequestEmergency,
                     onCancelEmergency = actions.onCancelEmergency,
                     onUseEmergency = actions.onUseEmergency,
+                    usageEngine = state.health.usageEngine,
                 )
             }
             composable<LockSetupRoute> { backStackEntry ->
@@ -332,6 +340,7 @@ fun MainScaffold(
                     },
                     deviceAdmin = state.health.deviceAdmin,
                     onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
+                    usageEngine = state.health.usageEngine,
                 )
             }
             composable<PairingRoute> {
@@ -428,6 +437,8 @@ fun MainScaffold(
                     onDisableDeviceAdmin = actions.onDisableDeviceAdmin,
                     protectionOn = state.health.protectionOn,
                     onOpenProtectionSettings = actions.onOpenProtectionSettings,
+                    usageEngine = state.health.usageEngine,
+                    onOpenAppBlocking = { navController.navigate(AppBlockingRoute) },
                 )
             }
             composable<WebsitesRoute> {

@@ -84,10 +84,14 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-fun lockExtrasText(strict: Boolean, guard: Boolean): String {
+fun lockExtrasText(strict: Boolean, guard: Boolean, usageEngine: Boolean = false): String {
     val extras = listOfNotNull(
         "Strict mode stays on".takeIf { strict },
-        "FocusGuard Protection covers FocusGuard's own settings once you switch it on".takeIf { guard },
+        when {
+            !guard -> null
+            usageEngine -> "the uninstall shield stays on"
+            else -> "FocusGuard Protection covers FocusGuard's own settings once you switch it on"
+        },
     )
     return if (extras.isEmpty()) "" else "\n\nUntil it ends: " + extras.joinToString(", and ") + "."
 }
@@ -165,6 +169,7 @@ fun LocksScreen(
     onRequestEmergency: (String) -> Unit,
     onCancelEmergency: (String) -> Unit,
     onUseEmergency: (String) -> Unit,
+    usageEngine: Boolean = false,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -186,7 +191,7 @@ fun LocksScreen(
                 }
             }
             locks.forEach { lock ->
-                LockCard(lock, breaks.filter { it.lockId == lock.id }, lists, hasGuardian, onAskGuardian, onGuardian, onRequestEmergency, onCancelEmergency, onUseEmergency)
+                LockCard(lock, breaks.filter { it.lockId == lock.id }, lists, hasGuardian, onAskGuardian, onGuardian, onRequestEmergency, onCancelEmergency, onUseEmergency, usageEngine)
             }
             if (locks.isNotEmpty()) OutlinedButton(onClick = onNewLock, modifier = Modifier.fillMaxWidth()) { Text("Lock more lists") }
             SectionCard(title = "You stay in control") {
@@ -211,6 +216,7 @@ private fun LockCard(
     onRequestEmergency: (String) -> Unit,
     onCancelEmergency: (String) -> Unit,
     onUseEmergency: (String) -> Unit,
+    usageEngine: Boolean = false,
 ) {
     val now = rememberNow()
     val zone = ZoneId.systemDefault()
@@ -235,7 +241,7 @@ private fun LockCard(
                 Text("On a break until ${TimeText.until(it.endsAt, now, zone, is24h)}", style = MaterialTheme.typography.bodyMedium, color = LocalExtraColors.current.warn)
             }
             if (lock.strictDns) Text("Strict mode stays on until this lock ends", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (lock.guard) Text("FocusGuard is protected during this lock", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (lock.guard) Text(if (usageEngine) "The uninstall shield stays on during this lock" else "FocusGuard is protected during this lock", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (hasGuardian) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(onClick = { onAskGuardian(guardianAskText("end my lock or take a short break")) }, modifier = Modifier.weight(1f)) { Text("Ask guardian") }
@@ -305,7 +311,7 @@ private fun LockCard(
 }
 
 @Composable
-fun ProtectRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+fun ProtectRow(checked: Boolean, usageEngine: Boolean = false, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).toggleable(value = checked, role = Role.Switch, onValueChange = onChange).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -313,7 +319,11 @@ fun ProtectRow(checked: Boolean, onChange: (Boolean) -> Unit) {
         Column(Modifier.weight(1f)) {
             Text("Protect FocusGuard during this lock", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Pauses FocusGuard's own uninstall, App info and Accessibility pages until it ends. After the lock starts, switch on FocusGuard Protection in Accessibility. Some payment apps, like Google Pay, may refuse payments while it's on.",
+                if (usageEngine) {
+                    "Keeps FocusGuard's uninstall shield on until it ends, and notes any try to turn it off. Payment-app friendly blocking can't cover FocusGuard's own settings pages."
+                } else {
+                    "Pauses FocusGuard's own uninstall, App info and Accessibility pages until it ends. After the lock starts, switch on FocusGuard Protection in Accessibility. Some payment apps, like Google Pay, may refuse payments while it's on."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -376,6 +386,7 @@ fun LockSetupScreen(
     onCreate: (LockDraft) -> Unit,
     deviceAdmin: Boolean = true,
     onEnableDeviceAdmin: () -> Unit = {},
+    usageEngine: Boolean = false,
 ) {
     val now = rememberNow()
     val clock = LocalClock.current
@@ -470,10 +481,11 @@ fun LockSetupScreen(
                     }
                     Switch(checked = strict, onCheckedChange = { strict = it })
                 }
-                ProtectRow(guard) { guard = it }
+                ProtectRow(guard, usageEngine) { guard = it }
                 if (guard && !deviceAdmin) {
                     Text(
-                        "For home-screen uninstall protection too, turn on the uninstall shield. It turns off automatically when the lock ends.",
+                        if (usageEngine) "Turn on the uninstall shield so this lock can keep FocusGuard installed. It turns off automatically when the lock ends."
+                        else "For home-screen uninstall protection too, turn on the uninstall shield. It turns off automatically when the lock ends.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -520,7 +532,7 @@ fun LockSetupScreen(
                 Text(
                     "$names stay locked $until. You can add to them, but pausing, deleting or loosening them needs " +
                         (if (hasGuardian) "your guardian's code or " else "") + "the emergency exit (a ${cooldownText(cooldown)} wait)." +
-                        lockExtrasText(strict, guard),
+                        lockExtrasText(strict, guard, usageEngine),
                 )
             },
             confirmButton = {

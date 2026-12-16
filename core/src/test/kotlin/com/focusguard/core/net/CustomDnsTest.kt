@@ -27,6 +27,7 @@ class CustomDnsTest {
         assertEquals(InetAddress.getByAddress(byteArrayOf(192.toByte(), 168.toByte(), 1, 1)), IpLiteral.parse(" 192.168.1.1 "))
         assertIs<Inet6Address>(IpLiteral.parse("2606:4700:4700::1111"))
         assertIs<Inet6Address>(IpLiteral.parse("[2001:db8::53]"))
+        listOf("[1.1.1.1", "1.1.1.1]", "[2001:db8::53", "[[2001:db8::53]]").forEach { assertEquals(null, IpLiteral.parse(it), it) }
         assertIs<Inet6Address>(IpLiteral.parse("::1"))
         assertIs<Inet4Address>(IpLiteral.parse("::ffff:10.0.0.1"))
         assertEquals(IpLiteral.parse("2001:db8:0:0:0:0:0:1"), IpLiteral.parse("2001:DB8::1"))
@@ -47,7 +48,7 @@ class CustomDnsTest {
         val name = CustomDnsInput.parse("one.one.one.one")
         assertIs<CustomDnsInput.Invalid>(name)
         assertTrue(name.message.contains("IP address"))
-        listOf("0.0.0.0", "::", "127.0.0.1", "::1", "224.0.0.251", "ff02::fb", "169.254.1.1", "fe80::1", "255.255.255.255", Tunnel.DNS4, Tunnel.DNS6)
+        listOf("0.0.0.0", "::", "127.0.0.1", "::1", "224.0.0.251", "ff02::fb", "169.254.1.1", "fe80::1", "255.255.255.255", Tunnel.DNS4, Tunnel.DNS6, Tunnel.ADDRESS4, Tunnel.ADDRESS6)
             .forEach { assertIs<CustomDnsInput.Invalid>(CustomDnsInput.parse(it), it) }
         assertIs<CustomDnsInput.Valid>(CustomDnsInput.parse("10.0.0.53"))
     }

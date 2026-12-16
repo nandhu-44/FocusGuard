@@ -58,6 +58,7 @@ class UsageWatcher(
 
     fun quit() {
         pause()
+        main.removeCallbacksAndMessages(null)
         thread.quitSafely()
         worker = null
     }

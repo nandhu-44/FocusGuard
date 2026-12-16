@@ -196,7 +196,7 @@ fun TodayScreen(
         }
         UsageCard(ui.today, onInsights)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ActionTile("Websites", "Filters, strict mode, recently blocked", Icons.Outlined.Language, Modifier.weight(1f)) { onOpen(TurnedOnTarget.WEBSITES) }
+            ActionTile("Websites", "Custom DNS, strict mode, recently blocked", Icons.Outlined.Language, Modifier.weight(1f)) { onOpen(TurnedOnTarget.WEBSITES) }
             ActionTile("Guardian", if (ui.hasGuardian) "Set up · manage in Settings" else "Friend or parent unlock", Icons.Outlined.Groups, Modifier.weight(1f), onGuardian)
         }
         SectionCard(title = "You stay in control") {

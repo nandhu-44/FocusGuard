@@ -6,12 +6,15 @@ object IpLiteral {
     private val v4 = Regex("^(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(\\.(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$")
 
     fun parse(text: String): InetAddress? {
-        val t = text.trim().removePrefix("[").removeSuffix("]")
+        val t = unbracket(text.trim())
+        if ('[' in t || ']' in t) return null
         if (t.isEmpty() || t.length > MAX_LENGTH) return null
         if (v4.matches(t)) return InetAddress.getByAddress(t.split('.').map { it.toInt().toByte() }.toByteArray())
         if (':' !in t) return null
         return parse6(t)?.let(InetAddress::getByAddress)
     }
+
+    fun unbracket(text: String): String = if (text.startsWith("[") && text.endsWith("]")) text.substring(1, text.length - 1) else text
 
     private fun parse6(text: String): ByteArray? {
         if (text.any { !(it.isDigit() || it in 'a'..'f' || it in 'A'..'F' || it == ':' || it == '.') }) return null

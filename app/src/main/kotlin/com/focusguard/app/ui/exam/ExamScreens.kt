@@ -135,6 +135,7 @@ fun ExamSetupScreen(
     onClearVault: () -> Unit,
     serviceAppsLoaded: Boolean = true,
     reusableListId: String? = null,
+    usageEngine: Boolean = false,
 ) {
     val now = rememberNow()
     val clock = LocalClock.current
@@ -283,7 +284,7 @@ fun ExamSetupScreen(
                     }
                     Switch(checked = strict, onCheckedChange = { strict = it })
                 }
-                ProtectRow(guard) { guard = it }
+                ProtectRow(guard, usageEngine) { guard = it }
             }
             Button(onClick = { confirm = true }, enabled = ready, modifier = Modifier.fillMaxWidth().height(52.dp)) { Text("Start exam lock") }
             Spacer(Modifier.height(8.dp))
@@ -344,7 +345,7 @@ fun ExamSetupScreen(
                 Text(
                     "$subject ${if (parts.size == 1) "stays" else "stay"} locked $until. Ending it early needs " +
                         (if (hasGuardian) "your guardian's code or " else "") +
-                        "the emergency exit (a ${cooldownText(cooldown)} wait).$removal" + lockExtrasText(strict, guard),
+                        "the emergency exit (a ${cooldownText(cooldown)} wait).$removal" + lockExtrasText(strict, guard, usageEngine),
                 )
             },
             confirmButton = {

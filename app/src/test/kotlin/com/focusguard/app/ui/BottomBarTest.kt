@@ -46,7 +46,7 @@ class BottomBarTest {
     private fun lines(): List<Pair<Int, Float>> = Tab.entries.map { tab ->
         val node = compose.onNode(hasText(tab.label) and inBar, useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
-        node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
+        check(node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) == true)
         val layout = results.single()
         layout.lineCount to node.positionInRoot.y + layout.firstBaseline
     }

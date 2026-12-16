@@ -35,14 +35,26 @@ class WatchController(
                 if (want) startService() else stopService()
             }
         }
+        scope.launch(Dispatchers.Main) {
+            AppWatchService.running.collect { if (it) _startRefused.value = false }
+        }
     }
 
     fun sync() {
         if (wanted && !AppWatchService.running.value) startService()
     }
 
+    fun sync(config: Config) {
+        wanted = wants(config)
+        sync()
+    }
+
+    internal fun refused() {
+        _startRefused.value = true
+    }
+
     private fun startService() {
-        _startRefused.value = try {
+        val refused = try {
             ContextCompat.startForegroundService(context, Intent(context, AppWatchService::class.java))
             false
         } catch (e: IllegalStateException) {
@@ -50,9 +62,11 @@ class WatchController(
         } catch (e: SecurityException) {
             true
         }
+        if (refused) _startRefused.value = true
     }
 
     private fun stopService() {
+        _startRefused.value = false
         attempt { context.stopService(Intent(context, AppWatchService::class.java)) }
     }
 

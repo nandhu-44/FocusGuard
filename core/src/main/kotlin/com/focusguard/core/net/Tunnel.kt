@@ -33,6 +33,8 @@ object Tunnel {
 
     val dnsServers: Set<InetAddress> by lazy { setOf(literal(DNS4), literal(DNS6)) }
 
+    val ownAddresses: Set<InetAddress> by lazy { setOf(literal(ADDRESS4), literal(ADDRESS6), literal(DNS4), literal(DNS6)) }
+
     val publicResolvers: Set<InetAddress> by lazy { (PUBLIC_RESOLVERS_V4 + PUBLIC_RESOLVERS_V6).mapTo(LinkedHashSet(), ::literal) }
 
     fun literal(address: String): InetAddress {

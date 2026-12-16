@@ -64,6 +64,8 @@ fun ProtectionScreen(
     onDisableDeviceAdmin: () -> Unit = {},
     protectionOn: Boolean = false,
     onOpenProtectionSettings: () -> Unit = {},
+    usageEngine: Boolean = false,
+    onOpenAppBlocking: () -> Unit = {},
 ) {
     val now = rememberNow()
     val is24h = LocalIs24Hour.current
@@ -88,6 +90,8 @@ fun ProtectionScreen(
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
                             when {
+                                usageEngine && deviceAdmin -> "Uninstall shield is on"
+                                usageEngine -> "Not protecting right now"
                                 guarded != null && protectionOn -> "Protected ${guarded.untilText(now, ZoneId.systemDefault(), is24h)}"
                                 guarded != null -> "One more step"
                                 deviceAdmin -> "Uninstall shield is on"
@@ -97,6 +101,7 @@ fun ProtectionScreen(
                         )
                         Text(
                             when {
+                                usageEngine -> "Payment-app friendly blocking can't cover FocusGuard's own settings pages. The uninstall shield and Always-on VPN below still work."
                                 guarded != null && protectionOn -> "FocusGuard Protection is on. It turns itself off when this lock ends."
                                 guarded != null -> "Switch on FocusGuard Protection in Accessibility so this lock is protected. It turns itself off when the lock ends."
                                 deviceAdmin -> "FocusGuard can't be uninstalled until you turn the shield off below."
@@ -107,17 +112,27 @@ fun ProtectionScreen(
                         )
                     }
                 }
-                if (guarded != null && !protectionOn) {
+                if (guarded != null && !protectionOn && !usageEngine) {
                     Button(onClick = onOpenProtectionSettings, modifier = Modifier.fillMaxWidth()) { Text("Switch on FocusGuard Protection") }
                 }
             }
             SectionCard(
                 title = "Payment apps",
-                subtitle = "Some payment apps, like Google Pay, refuse payments while an app that can read the screen is on. FocusGuard's app blocker never reads your screen. FocusGuard Protection does, so it only runs during protected locks. If a payment app refuses while it's on, use another UPI app or end the lock. Google Pay may need a phone restart after it turns off.",
-            )
+                subtitle = if (usageEngine) {
+                    "You're using Payment-app friendly blocking, so payment apps keep working. To cover FocusGuard's own settings pages during a lock, switch app blocking to Accessibility."
+                } else {
+                    "Some payment apps, like Google Pay, refuse payments while any Accessibility service is on, including FocusGuard Protection during a protected lock. To keep them working, choose Payment-app friendly in Settings, App blocker."
+                },
+            ) {
+                OutlinedButton(onClick = onOpenAppBlocking, modifier = Modifier.fillMaxWidth()) { Text("Open App blocker") }
+            }
             SectionCard(
                 title = "Uninstall shield (Device Admin)",
-                subtitle = "While it's on, Android won't uninstall FocusGuard from anywhere, including app stores. During a protected lock it can't be turned off, and it turns itself off when that lock ends. It uses no wipe, lock-screen or password permissions.",
+                subtitle = if (usageEngine) {
+                    "While it's on, Android won't uninstall FocusGuard from anywhere, including app stores. During a protected lock, FocusGuard warns you and notes it if the shield is turned off, and it turns itself off when that lock ends. It uses no wipe, lock-screen or password permissions."
+                } else {
+                    "While it's on, Android won't uninstall FocusGuard from anywhere, including app stores. During a protected lock it can't be turned off, and it turns itself off when that lock ends. It uses no wipe, lock-screen or password permissions."
+                },
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Status", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -153,7 +168,7 @@ fun ProtectionScreen(
                 )
                 OutlinedButton(onClick = onOpenVpnSettings, modifier = Modifier.fillMaxWidth()) { Text("Open VPN settings") }
             }
-            SectionCard(
+            if (!usageEngine) SectionCard(
                 title = "Paused while a protected lock runs",
                 subtitle = "FocusGuard Protection only looks at Settings, launcher dialogs and installer screens, and only during the lock. It knows FocusGuard's own screens by name and description, in any language.",
             ) {

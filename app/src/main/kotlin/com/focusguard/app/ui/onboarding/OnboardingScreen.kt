@@ -261,7 +261,7 @@ private fun ColumnScope.ProtectStep(
         }
         if (showRestrictedHelp && (!health.usageAccess || !health.overlayAllowed)) {
             SectionCard(title = "Switch greyed out or \"Restricted setting\"?") {
-                Text("Open App info, tap ⋮ in the top corner, then \"Allow restricted settings\", and come back.", style = MaterialTheme.typography.bodyMedium)
+                Text("Tap the greyed-out switch once first. Then open App info, tap ⋮ in the top corner, choose \"Allow restricted settings\", and come back.", style = MaterialTheme.typography.bodyMedium)
                 OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) { Text("Open App info") }
             }
         }

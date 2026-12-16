@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusguard.core.model.ThemeMode
 import com.focusguard.app.ui.lock.guardianAskText
@@ -79,6 +80,7 @@ class BlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         read(intent)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) BlockAcks.ack(intent.getLongExtra(EXTRA_TOKEN, 0L))
     }
 
     override fun onResume() {
