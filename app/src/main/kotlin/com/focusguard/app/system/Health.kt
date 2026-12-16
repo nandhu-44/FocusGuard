@@ -1,10 +1,16 @@
 package com.focusguard.app.system
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import android.os.PowerManager
+import android.os.Process
 import android.provider.Settings
 import androidx.core.net.toUri
 import androidx.core.app.NotificationManagerCompat
@@ -12,6 +18,9 @@ import com.focusguard.app.enforce.BlockerService
 import com.focusguard.app.guard.DeviceAdmin
 import com.focusguard.app.guard.ProtectionService
 import com.focusguard.app.notify.NotificationHider
+import com.focusguard.app.watch.AppWatchService
+import com.focusguard.app.watch.BlockAcks
+import com.focusguard.core.model.AppBlocking
 
 data class HealthState(
     val accessibilityEnabled: Boolean = false,
@@ -20,9 +29,18 @@ data class HealthState(
     val notificationListening: Boolean = false,
     val deviceAdmin: Boolean = false,
     val protectionOn: Boolean = false,
+    val engine: AppBlocking = AppBlocking.ACCESSIBILITY,
+    val usageAccess: Boolean = false,
+    val overlayAllowed: Boolean = false,
+    val watcherRunning: Boolean = false,
+    val blockHeldBack: Boolean = false,
+    val batteryUnrestricted: Boolean = false,
 ) {
-    val protecting: Boolean get() = accessibilityEnabled && serviceRunning
-    val needsRestart: Boolean get() = accessibilityEnabled && !serviceRunning
+    val usageEngine: Boolean get() = engine == AppBlocking.USAGE_ACCESS
+    val engineReady: Boolean get() = if (usageEngine) usageAccess && overlayAllowed else accessibilityEnabled
+    val engineRunning: Boolean get() = if (usageEngine) watcherRunning else serviceRunning
+    val protecting: Boolean get() = engineReady && engineRunning
+    val needsRestart: Boolean get() = engineReady && !engineRunning
 }
 
 object Health {
@@ -52,7 +70,52 @@ object Health {
         notificationListening = NotificationHider.listening.value,
         deviceAdmin = DeviceAdmin.isActive(context),
         protectionOn = ProtectionService.running.value && enabled(context, protectionComponent(context)),
+        usageAccess = usageAccess(context),
+        overlayAllowed = overlayAllowed(context),
+        watcherRunning = AppWatchService.running.value,
+        blockHeldBack = BlockAcks.heldBack.value,
+        batteryUnrestricted = batteryUnrestricted(context),
     )
+
+    @Suppress("DEPRECATION")
+    fun usageAccess(context: Context): Boolean {
+        val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
+        val mode = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            } else {
+                ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
+            }
+        } catch (e: SecurityException) {
+            return false
+        }
+        return if (mode == AppOpsManager.MODE_DEFAULT) {
+            context.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED
+        } else {
+            mode == AppOpsManager.MODE_ALLOWED
+        }
+    }
+
+    fun overlayAllowed(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+    fun batteryUnrestricted(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true
+
+    fun openUsageAccess(context: Context) {
+        val opened = launch(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri()))
+        if (!opened) launch(context, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+    }
+
+    fun openOverlaySettings(context: Context) {
+        val opened = launch(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
+        if (!opened) launch(context, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION))
+    }
+
+    @SuppressLint("BatteryLife")
+    fun requestBatteryUnrestricted(context: Context) {
+        val opened = launch(context, Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri()))
+        if (!opened) launch(context, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+    }
 
     fun notificationAccess(context: Context): Boolean = try {
         context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)

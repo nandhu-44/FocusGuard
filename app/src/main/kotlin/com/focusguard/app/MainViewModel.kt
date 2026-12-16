@@ -7,6 +7,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.focusguard.app.enforce.BlockerService
+import com.focusguard.core.lock.IntegrityKind
+import com.focusguard.core.model.AppBlocking
+import com.focusguard.app.watch.BlockAcks
+import com.focusguard.app.watch.AppWatchService
 import com.focusguard.app.system.AppInfo
 import com.focusguard.app.notify.NotificationHider
 import com.focusguard.app.system.Health
@@ -63,8 +67,8 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         policy.blockedNow(graph.now(), usage?.day(graph.ledger.currentDay())).count { graph.installedApps.isInstalled(it) }
     }.flowOn(Dispatchers.IO)
 
-    private val liveHealth = combine(health, BlockerService.running, NotificationHider.listening) { h, running, listening ->
-        h.copy(serviceRunning = running, notificationListening = listening)
+    private val liveHealth = combine(health, BlockerService.running, NotificationHider.listening, AppWatchService.running, BlockAcks.heldBack) { h, running, listening, watching, held ->
+        h.copy(serviceRunning = running, notificationListening = listening, watcherRunning = watching, blockHeldBack = held)
     }
 
     private val web = combine(graph.vpnController.status, graph.vpnController.recentLookups) { status, recent -> Web(status, recent) }
@@ -89,7 +93,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         combine(graph.configStore.config, focus, graph.policyRepository.policy, extras, locks) { config, f, policy, x, l ->
             AppUiState(
                 config = config,
-                health = x.health,
+                health = x.health.copy(engine = config.appBlocking),
                 blocksToday = f.days.lastOrNull()?.blocks ?: 0,
                 blockedNow = x.blockedNow,
                 apps = x.apps.orEmpty(),
@@ -269,6 +273,18 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
     private fun waitText(ms: Long): String = if (ms >= 60_000L) "${(ms + 59_999L) / 60_000L} min" else "${(ms + 999L) / 1000L} s"
 
     fun retryWebBlocking() = graph.vpnController.retry()
+
+    fun setAppBlocking(engine: AppBlocking) =
+        guarded("Change how FocusGuard closes apps?", onDone = {
+            graph.lockController.record(IntegrityKind.ENGINE_CHANGED, if (engine == AppBlocking.USAGE_ACCESS) "Usage access" else "Accessibility")
+            graph.watchController.sync()
+            refresh()
+        }) { it.copy(appBlocking = engine) }
+
+    fun restartWatcher() {
+        graph.watchController.sync()
+        refresh()
+    }
 
     fun setStrictDns(enabled: Boolean) = update { it.copy(strictDns = enabled) }
 

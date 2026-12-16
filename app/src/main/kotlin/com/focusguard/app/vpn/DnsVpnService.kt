@@ -62,6 +62,7 @@ class DnsVpnService : VpnService() {
             return START_NOT_STICKY
         }
         controller.onServiceStarted(alwaysOn = isAlwaysOnVpn())
+        (application as FocusGuardApp).graph.watchController.sync()
         if (!collecting) {
             collecting = true
             scope?.launch { controller.desired.collect(::apply) }

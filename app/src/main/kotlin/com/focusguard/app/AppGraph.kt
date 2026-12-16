@@ -23,6 +23,8 @@ import com.focusguard.app.system.PackageMonitor
 import com.focusguard.app.time.ClockService
 import com.focusguard.app.vpn.VpnController
 import com.focusguard.app.vpn.VpnNotifications
+import com.focusguard.app.watch.WatchController
+import com.focusguard.app.watch.WatchNotifications
 import com.focusguard.core.exam.ExamMachine
 import com.focusguard.core.model.RuntimeState
 import com.focusguard.core.time.ClockAnchor
@@ -111,6 +113,7 @@ class AppGraph(context: Context) {
         ready = ::awaitClock,
         isPreinstalled = installedApps::isPreinstalled,
     )
+    val watchController = WatchController(appContext, configStore.config, scope)
     private val packageMonitor = PackageMonitor(appContext) { event ->
         installedApps.invalidate()
         refreshPackages()
@@ -125,10 +128,12 @@ class AppGraph(context: Context) {
         VpnNotifications.createChannels(appContext)
         FocusNotifications.createChannels(appContext)
         LockNotifications.createChannel(appContext)
+        WatchNotifications.createChannels(appContext)
         ledger.load()
         packageMonitor.start()
         refreshPackages()
         vpnController.start()
+        watchController.start()
         focusController.restore()
         lockController.restore()
         scope.launch {

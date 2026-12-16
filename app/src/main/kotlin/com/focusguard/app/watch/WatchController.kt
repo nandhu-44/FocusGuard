@@ -1,0 +1,62 @@
+package com.focusguard.app.watch
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import com.focusguard.app.system.attempt
+import com.focusguard.core.model.AppBlocking
+import com.focusguard.core.model.Config
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+
+class WatchController(
+    private val context: Context,
+    private val config: Flow<Config>,
+    private val scope: CoroutineScope,
+) {
+    private val _startRefused = MutableStateFlow(false)
+    val startRefused: StateFlow<Boolean> = _startRefused.asStateFlow()
+
+    @Volatile
+    var wanted: Boolean = false
+        private set
+
+    fun start() {
+        scope.launch(Dispatchers.Main) {
+            config.map { wants(it) }.distinctUntilChanged().collect { want ->
+                wanted = want
+                if (want) startService() else stopService()
+            }
+        }
+    }
+
+    fun sync() {
+        if (wanted && !AppWatchService.running.value) startService()
+    }
+
+    private fun startService() {
+        _startRefused.value = try {
+            ContextCompat.startForegroundService(context, Intent(context, AppWatchService::class.java))
+            false
+        } catch (e: IllegalStateException) {
+            true
+        } catch (e: SecurityException) {
+            true
+        }
+    }
+
+    private fun stopService() {
+        attempt { context.stopService(Intent(context, AppWatchService::class.java)) }
+    }
+
+    companion object {
+        fun wants(config: Config): Boolean = config.onboardingDone && config.appBlocking == AppBlocking.USAGE_ACCESS
+    }
+}

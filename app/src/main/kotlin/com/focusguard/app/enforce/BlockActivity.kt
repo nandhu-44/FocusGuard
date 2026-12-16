@@ -21,6 +21,7 @@ import com.focusguard.core.policy.BlockKind
 import com.focusguard.core.policy.Verdict
 import com.focusguard.app.AppGraph
 import com.focusguard.app.FocusGuardApp
+import com.focusguard.app.watch.BlockAcks
 import com.focusguard.app.system.attempt
 import com.focusguard.app.MainActivity
 import com.focusguard.app.ui.block.BlockScreen
@@ -77,6 +78,11 @@ class BlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         read(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        BlockAcks.ack(intent.getLongExtra(EXTRA_TOKEN, 0L))
     }
 
     private fun read(intent: Intent) {
@@ -169,6 +175,7 @@ class BlockActivity : ComponentActivity() {
         private const val EXTRA_LIMIT = "limit"
         private const val EXTRA_UNTIL = "until"
         private const val EXTRA_GUARD = "guard"
+        const val EXTRA_TOKEN = "token"
 
         fun guardIntent(context: Context, surface: GuardSurface): Intent =
             Intent(context, BlockActivity::class.java)

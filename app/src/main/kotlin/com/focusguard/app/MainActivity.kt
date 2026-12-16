@@ -127,6 +127,11 @@ class MainActivity : ComponentActivity() {
             },
             onEnableDeviceAdmin = ::enableDeviceAdmin,
             onDisableDeviceAdmin = ::disableDeviceAdmin,
+            onSetAppBlocking = viewModel::setAppBlocking,
+            onOpenUsageAccess = { Health.openUsageAccess(this) },
+            onOpenOverlaySettings = { Health.openOverlaySettings(this) },
+            onRequestBatteryUnrestricted = { Health.requestBatteryUnrestricted(this) },
+            onRestartWatcher = viewModel::restartWatcher,
         )
         jump = jumpFrom(intent)
         if (savedInstanceState == null) handleUninstall(intent)

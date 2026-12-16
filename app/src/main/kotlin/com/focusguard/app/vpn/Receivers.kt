@@ -16,6 +16,7 @@ class VpnAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val graph = (context.applicationContext as FocusGuardApp).graph
         graph.vpnController.forgetScheduledEdge()
+        graph.watchController.sync()
         val result = goAsync()
         graph.scope.launch {
             syncWhenLoaded(graph)
@@ -32,6 +33,7 @@ class SystemEventReceiver : BroadcastReceiver() {
             graph.ledger.rollToNow()
         }
         graph.vpnController.forgetScheduledEdge()
+        graph.watchController.sync()
         val result = goAsync()
         val manualClock = intent.action == Intent.ACTION_TIME_CHANGED && !graph.clock.autoTime()
         graph.scope.launch {

@@ -123,8 +123,8 @@ fun namesText(names: List<String>): String = when (names.size) {
 enum class ShieldStatus { OFF, STOPPED, EMPTY, ON }
 
 fun TodayUi.status(): ShieldStatus = when {
-    !health.accessibilityEnabled -> ShieldStatus.OFF
-    !health.serviceRunning -> ShieldStatus.STOPPED
+    !health.engineReady -> ShieldStatus.OFF
+    !health.engineRunning -> ShieldStatus.STOPPED
     !hasBlocks -> ShieldStatus.EMPTY
     else -> ShieldStatus.ON
 }
@@ -205,14 +205,28 @@ private data class HeroContent(
 private fun StatusHero(ui: TodayUi, onTurnOn: () -> Unit, onBlockApps: () -> Unit) {
     val status = ui.status()
     val content = when (status) {
-        ShieldStatus.OFF -> HeroContent(
-            MascotPose.SLEEPING, "Protection is off",
-            "Turn on the FocusGuard app blocker in Accessibility so your blocks can work.", "Turn on",
-        )
-        ShieldStatus.STOPPED -> HeroContent(
-            MascotPose.SLEEPING, "Protection stopped",
-            "Android stopped the app blocker. Turn FocusGuard off and on again in Accessibility settings.", "Open settings",
-        )
+        ShieldStatus.OFF -> if (ui.health.usageEngine) {
+            HeroContent(
+                MascotPose.SLEEPING, "Protection is off",
+                "Give FocusGuard Usage access and let it open its block screen, so your blocks can work.", "Set it up",
+            )
+        } else {
+            HeroContent(
+                MascotPose.SLEEPING, "Protection is off",
+                "Turn on the FocusGuard app blocker in Accessibility so your blocks can work.", "Turn on",
+            )
+        }
+        ShieldStatus.STOPPED -> if (ui.health.usageEngine) {
+            HeroContent(
+                MascotPose.SLEEPING, "App blocking paused",
+                "Android stopped FocusGuard's app blocking. Your websites are still blocked. Start it again.", "Start again",
+            )
+        } else {
+            HeroContent(
+                MascotPose.SLEEPING, "Protection stopped",
+                "Android stopped the app blocker. Turn FocusGuard off and on again in Accessibility settings.", "Open settings",
+            )
+        }
         ShieldStatus.EMPTY -> HeroContent(
             MascotPose.SHIELD, "Ready, nothing to block yet",
             "Pick the apps that pull you in and FocusGuard will close them.", "Add distractions",

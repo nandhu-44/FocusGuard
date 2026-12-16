@@ -19,7 +19,14 @@ object Diagnostics {
         val lines = buildList {
             add("FocusGuard $version")
             add("Android $android · $device")
-            add("Blocker: ${blocker(state.health)}")
+            add("Blocker: ${blocker(state.health)} · engine ${if (state.health.usageEngine) "usage access" else "accessibility"}")
+            if (state.health.usageEngine) {
+                add(
+                    "Usage engine: usage access ${yes(state.health.usageAccess)} · block screen allowed ${yes(state.health.overlayAllowed)} · " +
+                        "running ${yes(state.health.watcherRunning)} · held back ${yes(state.health.blockHeldBack)} · battery unrestricted ${yes(state.health.batteryUnrestricted)} · " +
+                        "accessibility still on ${yes(state.health.accessibilityEnabled)}",
+                )
+            }
             add("Notification hiding: ${on(config.hideNotifications)} · access ${yes(state.health.notificationAccess)} · running ${yes(state.health.notificationListening)}")
             add(
                 "Website blocking: ${web.state.name.lowercase()} · switched ${on(config.webBlocking)} · strict ${on(web.strict)} · " +
@@ -45,8 +52,8 @@ object Diagnostics {
     }
 
     private fun blocker(health: HealthState): String = when {
-        !health.accessibilityEnabled -> "off"
-        !health.serviceRunning -> "stopped"
+        !health.engineReady -> "off"
+        !health.engineRunning -> "stopped"
         else -> "on"
     }
 

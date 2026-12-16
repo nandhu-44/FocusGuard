@@ -7,6 +7,7 @@ import com.focusguard.app.lock.Pairing
 import com.focusguard.app.system.AppInfo
 import com.focusguard.app.system.HealthState
 import com.focusguard.app.vpn.WebStatus
+import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
 import com.focusguard.core.model.DayUsage
@@ -143,4 +144,9 @@ class AppActions(
     val onSetDnsProvider: (DnsProvider) -> Unit = {},
     val onEnableDeviceAdmin: () -> Unit = {},
     val onDisableDeviceAdmin: () -> Unit = {},
+    val onSetAppBlocking: (AppBlocking) -> Unit = {},
+    val onOpenUsageAccess: () -> Unit = {},
+    val onOpenOverlaySettings: () -> Unit = {},
+    val onRequestBatteryUnrestricted: () -> Unit = {},
+    val onRestartWatcher: () -> Unit = {},
 )

@@ -48,8 +48,8 @@ import com.focusguard.app.ui.components.SectionCard
 import com.focusguard.app.ui.components.SwitchRow
 
 fun HealthState.blockerStatus(): String = when {
-    !accessibilityEnabled -> "Off"
-    !serviceRunning -> "Stopped"
+    !engineReady -> "Off"
+    !engineRunning -> "Stopped"
     else -> "On"
 }
 
@@ -60,7 +60,7 @@ fun SettingsScreen(
     health: HealthState,
     onThemeChange: (ThemeMode) -> Unit,
     onUninstall: () -> Unit,
-    onOpenAccessibility: () -> Unit,
+    onOpenAppBlocking: () -> Unit,
     web: WebStatus = WebStatus(),
     onOpenWebsites: () -> Unit = {},
     hasGuardian: Boolean = false,
@@ -97,10 +97,14 @@ fun SettingsScreen(
         SectionCard(title = "Blocking") {
             NavRow(
                 "App blocker",
-                if (health.protecting) "Closes blocked apps as they open" else "Tap to open Accessibility settings",
+                when {
+                    !health.protecting -> "Tap to set it up"
+                    health.usageEngine -> "Payment-app friendly: closes blocked apps within about a second"
+                    else -> "Instant: closes blocked apps as they open"
+                },
                 Icons.Outlined.Block,
                 trailing = health.blockerStatus(),
-                onClick = onOpenAccessibility,
+                onClick = onOpenAppBlocking,
             )
             NavRow("Website blocking", "Family filter, strict mode and recently blocked sites", Icons.Outlined.Language, trailing = web.label(), onClick = onOpenWebsites)
             NavRow(

@@ -24,9 +24,13 @@ class ArchitectureTest {
         assertTrue(sources.single { it.name == "LockController.kt" }.readText().contains("releaseAdmin()"))
     }
 
-    @Test fun nothingShowsOverTheLockScreen() {
-        listOf("showWhenLocked", "turnScreenOn", "USE_FULL_SCREEN_INTENT", "SYSTEM_ALERT_WINDOW")
+    @Test fun nothingDrawsOverOtherAppsOrTheLockScreen() {
+        listOf("showWhenLocked", "turnScreenOn", "USE_FULL_SCREEN_INTENT")
             .forEach { assertFalse(manifest.contains(it), "manifest must not contain $it") }
+        val drawing = Regex("addView\\(|TYPE_APPLICATION_OVERLAY|TYPE_SYSTEM_ALERT|TYPE_SYSTEM_OVERLAY|\\bTYPE_PHONE\\b|WindowManager\\.LayoutParams\\(|setShowWhenLocked|setTurnScreenOn")
+        val offenders = sources.filter { drawing.containsMatchIn(it.readText()) }
+        assertTrue(offenders.isEmpty(), "nothing may draw over other apps: ${offenders.map { it.name }}")
+        assertEquals(listOf("Health.kt"), sources.filter { it.readText().contains("canDrawOverlays") }.map { it.name })
     }
 
     @Test fun backupsAreDisabled() {
@@ -96,11 +100,34 @@ class ArchitectureTest {
         }
     }
 
-    @Test fun enforcementAndTheVpnNeverPoll() {
+    @Test fun onlyTheUsageWatcherPollsAndOnlyWhileTheScreenIsOnAndUnlocked() {
         val polling = Regex("while\\s*\\(\\s*true\\s*\\)|scheduleAtFixedRate|scheduleWithFixedDelay|postDelayed|Timer\\(\\)|repeatOnLifecycle|Thread\\.sleep|WakeLock")
-        val watched = listOf("/enforce/", "/vpn/", "/notify/")
-        val offenders = sources.filter { file -> watched.any { it in file.path.replace('\\', '/') } && polling.containsMatchIn(file.readText()) }
-        assertTrue(offenders.isEmpty(), "polling in enforcement or the VPN: ${offenders.map { it.name }}")
+        val watched = listOf("/enforce/", "/vpn/", "/notify/", "/watch/")
+        val offenders = sources.filter { file ->
+            watched.any { it in file.path.replace('\\', '/') } && file.name != "UsageWatcher.kt" && polling.containsMatchIn(file.readText())
+        }
+        assertTrue(offenders.isEmpty(), "polling in enforcement, the VPN or the watcher: ${offenders.map { it.name }}")
+        assertTrue(sources.none { it.readText().contains("WakeLock") }, "nothing holds the phone awake")
+        val watcher = sources.single { it.name == "UsageWatcher.kt" }.readText()
+        val interval = Regex("INTERVAL_MS = ([0-9_]+)L").find(watcher)!!.groupValues[1].replace("_", "").toLong()
+        assertTrue(interval >= 500, "the watcher checks at most twice a second")
+        assertFalse(Regex("while\\s*\\(\\s*true|Thread\\.sleep|scheduleAtFixedRate|Timer\\(\\)").containsMatchIn(watcher))
+        val service = sources.single { it.name == "AppWatchService.kt" }.readText()
+        assertTrue(service.contains("onScreenOff = { watcher.pause() }"), "polling stops when the screen turns off")
+        assertTrue(service.contains("isInteractive") && service.contains("isKeyguardLocked"), "polling starts only while the screen is on and unlocked")
+    }
+
+    @Test fun usageEventsAreReadOnlyByTheWatcher() {
+        val readers = sources.filter { it.readText().contains("UsageStatsManager") || it.readText().contains("queryEvents") }.map { it.name }
+        assertEquals(listOf("UsageWatcher.kt"), readers)
+    }
+
+    @Test fun theUsageEngineNeverTouchesAccessibility() {
+        val watch = sources.filter { "/watch/" in it.path.replace('\\', '/') }
+        assertTrue(watch.isNotEmpty())
+        watch.forEach { file ->
+            assertFalse(file.readText().contains("android.accessibilityservice") || file.readText().contains("android.view.accessibility"), "${file.name} must not use accessibility")
+        }
     }
 
     @Test fun hiddenNotificationsAlwaysComeBack() {

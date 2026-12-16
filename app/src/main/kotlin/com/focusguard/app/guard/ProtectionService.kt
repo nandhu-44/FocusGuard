@@ -20,6 +20,7 @@ import com.focusguard.app.system.attempt
 import com.focusguard.core.guard.GuardIdentity
 import com.focusguard.core.guard.GuardSurface
 import com.focusguard.core.lock.IntegrityKind
+import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.lock.LockMachine
 import com.focusguard.core.model.RuntimeState
 import kotlinx.coroutines.CoroutineScope
@@ -65,7 +66,9 @@ class ProtectionService : AccessibilityService() {
         scope = serviceScope
         _running.value = true
         serviceScope.launch {
-            combine(graph.runtime.filterNotNull(), graph.guardCapture.state) { state, capture -> needed(state, capture) }
+            combine(graph.runtime.filterNotNull(), graph.guardCapture.state, graph.configStore.config) { state, capture, config ->
+                config.appBlocking == AppBlocking.ACCESSIBILITY && needed(state, capture)
+            }
                 .distinctUntilChanged()
                 .collect { on -> if (on) GuardSensor.setViewIds(this@ProtectionService, true) else turnOff() }
         }

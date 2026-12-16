@@ -4,6 +4,7 @@ import android.os.Build
 import com.focusguard.app.ui.theme.dynamicColorAvailable
 import com.focusguard.app.system.Diagnostics
 import com.focusguard.app.ui.settings.DiagnosticsScreen
+import com.focusguard.app.ui.settings.AppBlockingScreen
 import com.focusguard.app.ui.settings.ProtectionScreen
 import com.focusguard.app.ui.exam.ExamStatusScreen
 import com.focusguard.app.ui.exam.ExamSetupScreen
@@ -76,6 +77,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class LockSetupRoute(val listIds: String = "")
 @Serializable data object PairingRoute
 @Serializable data object GuardianActivityRoute
+@Serializable data object AppBlockingRoute
 
 enum class Jump { FOCUS, LOCKS, EXAM }
 
@@ -161,7 +163,7 @@ fun MainScaffold(
                         hideNotifications = state.config.hideNotifications,
                         hasGuardian = state.hasGuardian,
                     ),
-                    onTurnOn = actions.onOpenAccessibility,
+                    onTurnOn = { if (state.health.usageEngine) navController.navigate(AppBlockingRoute) else actions.onOpenAccessibility() },
                     onStartFocus = { navController.openTab(Tab.FOCUS) },
                     onExamMode = { navController.navigate(ExamRoute) },
                     onBlockApps = { navController.openTab(Tab.BLOCKS) },
@@ -311,7 +313,7 @@ fun MainScaffold(
                     onCreate = { draft ->
                         actions.onCreateLock(draft)
                         navController.popBackStack()
-                        if (draft.guard && !state.health.protectionOn) navController.navigate(ProtectionRoute)
+                        if (draft.guard && !state.health.protectionOn && !state.health.usageEngine) navController.navigate(ProtectionRoute)
                     },
                     deviceAdmin = state.health.deviceAdmin,
                     onEnableDeviceAdmin = actions.onEnableDeviceAdmin,
@@ -342,7 +344,7 @@ fun MainScaffold(
                     health = state.health,
                     onThemeChange = actions.onThemeChange,
                     onUninstall = actions.onUninstall,
-                    onOpenAccessibility = actions.onOpenAccessibility,
+                    onOpenAppBlocking = { navController.navigate(AppBlockingRoute) },
                     web = state.web,
                     onOpenWebsites = { navController.navigate(WebsitesRoute) },
                     hasGuardian = state.hasGuardian,
@@ -379,6 +381,20 @@ fun MainScaffold(
                     ),
                     onBack = { navController.popBackStack() },
                     onShare = actions.onShareDiagnostics,
+                )
+            }
+            composable<AppBlockingRoute> {
+                AppBlockingScreen(
+                    health = state.health,
+                    showRestrictedHelp = state.showRestrictedHelp,
+                    onBack = { navController.popBackStack() },
+                    onChoose = actions.onSetAppBlocking,
+                    onOpenAccessibility = actions.onOpenAccessibility,
+                    onOpenUsageAccess = actions.onOpenUsageAccess,
+                    onOpenOverlay = actions.onOpenOverlaySettings,
+                    onBattery = actions.onRequestBatteryUnrestricted,
+                    onOpenAppInfo = { actions.onOpenAppInfo(null) },
+                    onRestart = actions.onRestartWatcher,
                 )
             }
             composable<ProtectionRoute> {
