@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.focusguard.core.model.ThemeMode
 import com.focusguard.app.ui.lock.guardianAskText
@@ -52,6 +53,7 @@ class BlockActivity : ComponentActivity() {
         })
         setContent {
             val config by graph.configStore.config.collectAsStateWithLifecycle(initialValue = null)
+            val usage by graph.ledger.state.collectAsStateWithLifecycle()
             val mode = config?.themeMode ?: ThemeMode.DARK
             SystemBarsEffect(this, isDarkTheme(mode))
             FocusGuardTheme(mode, config?.dynamicColor == true) {
@@ -61,7 +63,7 @@ class BlockActivity : ComponentActivity() {
                         GuardScreen(guard, onHome = ::goHome, onAskGuardian = ::askGuardian, onOpenLocks = ::openLocks)
                     } else ui?.let {
                         BlockScreen(
-                            it,
+                            it.copy(blockedToday = usage?.day(graph.ledger.currentDay())?.blocksOf(it.pkg) ?: 0),
                             onHome = ::goHome,
                             onOpenApp = ::openFocusGuard,
                             onLaunch = ::launch,
@@ -78,6 +80,7 @@ class BlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         read(intent)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) BlockAcks.ack(intent.getLongExtra(EXTRA_TOKEN, 0L))
     }
 
     override fun onResume() {
@@ -116,7 +119,10 @@ class BlockActivity : ComponentActivity() {
             else intent.getStringExtra(EXTRA_LIST_ID)?.let { LockMachine.lockOf(state, it, now) }
         }
         val is24h = DateFormat.is24HourFormat(this)
+        val focus = kind == BlockKind.FOCUS || kind == BlockKind.FOCUS_ONLY
+        val note = if (focus) "" else intent.getStringExtra(EXTRA_LIST_ID)?.let { graph.policyRepository.domain.value?.config?.blocklist(it)?.note }.orEmpty()
         return BlockUi(
+            note = note,
             pkg = pkg,
             appLabel = graph.installedApps.label(pkg),
             listName = intent.getStringExtra(EXTRA_LIST_NAME).orEmpty().ifEmpty { "Blocks" },

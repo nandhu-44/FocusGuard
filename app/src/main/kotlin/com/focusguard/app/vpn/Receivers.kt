@@ -49,6 +49,10 @@ class SystemEventReceiver : BroadcastReceiver() {
 private const val LOAD_TIMEOUT_MS = 8_000L
 
 private suspend fun syncWhenLoaded(graph: AppGraph) {
+    val config = withTimeoutOrNull(LOAD_TIMEOUT_MS) { graph.configStore.config.first() }
     withTimeoutOrNull(LOAD_TIMEOUT_MS) { graph.policyRepository.domain.first { it != null } }
-    withContext(Dispatchers.Main) { graph.vpnController.sync() }
+    withContext(Dispatchers.Main) {
+        graph.vpnController.sync()
+        if (config != null) graph.watchController.sync(config) else graph.watchController.sync()
+    }
 }

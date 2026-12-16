@@ -288,7 +288,8 @@ class DnsVpnService : VpnService() {
     ) {
         linkServers = linkProperties?.dnsServers
         val validated = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) ?: upstream.get().validated
-        captive = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) ?: captive
+        val sameNetwork = network == upstream.get().network
+        captive = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) ?: (captive && sameNetwork)
         upstream.set(upstreamFor(network, validated))
         controller.onCaptive(captive)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && linkProperties?.privateDnsServerName != null) controller.sync()

@@ -1,5 +1,9 @@
 package com.focusguard.app.ui.block
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.FormatQuote
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,7 +52,15 @@ data class BlockUi(
     val focusApps: List<FocusApp> = emptyList(),
     val lockText: String? = null,
     val hasGuardian: Boolean = false,
+    val note: String = "",
+    val blockedToday: Int = 0,
 )
+
+fun BlockUi.blockedTodayText(): String? = when {
+    blockedToday <= 0 -> null
+    blockedToday == 1 -> "Blocked once today"
+    else -> "Blocked $blockedToday times today"
+}
 
 fun againPhrase(untilText: String): String = when {
     untilText.startsWith("tomorrow ") -> "tomorrow at ${untilText.removePrefix("tomorrow ")}"
@@ -106,6 +118,25 @@ fun BlockScreen(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (ui.note.isNotBlank()) {
+                Spacer(Modifier.height(14.dp))
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+                        Icon(Icons.Outlined.FormatQuote, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            ui.note,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.semantics { contentDescription = "Your note: ${ui.note}" },
+                        )
+                    }
+                }
+            }
+            ui.blockedTodayText()?.let { count ->
+                Spacer(Modifier.height(10.dp))
+                Text(count, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             ui.lockText?.let { lockText ->
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {

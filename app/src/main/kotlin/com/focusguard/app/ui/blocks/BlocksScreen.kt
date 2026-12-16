@@ -1,5 +1,21 @@
 package com.focusguard.app.ui.blocks
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.outlined.Bedtime
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import com.focusguard.core.policy.LimitProgress
+import com.focusguard.core.model.Templates
+import com.focusguard.core.model.ListTemplate
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,7 +123,9 @@ fun BlocksScreen(
     onLocks: () -> Unit = {},
     web: WebStatus = WebStatus(),
     onWebsites: () -> Unit = {},
+    onNewFromTemplate: (ListTemplate) -> Unit = {},
 ) {
+    var choosing by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -120,13 +138,14 @@ fun BlocksScreen(
                 subtitle = "Make a list of the apps that pull you in. Choose a service such as Instagram and every version of its app is covered.",
             ) {
                 Button(onClick = onNew, modifier = Modifier.fillMaxWidth()) { Text("Add distractions") }
+                OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) { Text("Start from a template") }
             }
         } else {
             lists.forEach { list ->
                 BlocklistCard(list, is24h, today, locks[list.id], breaks[list.id], now, onOpen = { onOpen(list.id) }, onToggle = { onToggle(list.id, it) })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onNew, modifier = Modifier.weight(1f)) {
+                OutlinedButton(onClick = { choosing = true }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text("New list")
@@ -156,6 +175,69 @@ fun BlocksScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text("New list") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    NavRow("Blank list", "Pick the apps, services and sites yourself", Icons.Outlined.Add, onClick = {
+                        choosing = false
+                        onNew()
+                    })
+                    ListTemplate.entries.forEach { template ->
+                        NavRow(template.title, Templates.activation(template).summary(is24h), template.icon(), onClick = {
+                            choosing = false
+                            onNewFromTemplate(template)
+                        })
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { choosing = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+private fun ListTemplate.icon(): ImageVector = when (this) {
+    ListTemplate.NIGHT_WIND_DOWN -> Icons.Outlined.Bedtime
+    ListTemplate.STUDY_HOURS -> Icons.Outlined.School
+    ListTemplate.SOCIAL_LIMIT -> Icons.Outlined.HourglassBottom
+}
+
+@Composable
+private fun LimitBars(progress: LimitProgress) {
+    val color = when {
+        progress.usedUp -> MaterialTheme.colorScheme.error
+        progress.nearlyUsedUp -> LocalExtraColors.current.warn
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val budget = progress.budgetMs
+        val time = progress.timeFraction
+        if (budget != null && time != null) {
+            val text = "${TimeText.durationMs(progress.usedMs)} of ${TimeText.durationMs(budget)}"
+            Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinearProgressIndicator(
+                progress = { time },
+                modifier = Modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = "$text used today" },
+                color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+        val limit = progress.opensLimit
+        val opens = progress.opensFraction
+        if (limit != null && opens != null) {
+            val text = "${progress.opens} of $limit opens"
+            Text(text, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            LinearProgressIndicator(
+                progress = { opens },
+                modifier = Modifier.fillMaxWidth().height(6.dp).semantics { contentDescription = "$text today" },
+                color = color,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+        }
+        if (progress.usedUp) Text("Used up, back at midnight", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -192,6 +274,10 @@ private fun BlocklistCard(list: Blocklist, is24h: Boolean, today: DayUsage?, loc
                 if (list.enabled) {
                     list.budgetLeft(today)?.let {
                         Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    (list.activation as? Activation.Limited)?.limit?.let { limit ->
+                        val progress = LimitProgress.of(limit, list.packages, today)
+                        if (progress.hasBars) LimitBars(progress)
                     }
                 }
                 if (lock != null) {

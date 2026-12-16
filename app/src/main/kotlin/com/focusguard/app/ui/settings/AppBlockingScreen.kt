@@ -155,7 +155,7 @@ private fun UsageSetup(
         )
         if (!health.overlayAllowed) Button(onClick = onOpenOverlay, modifier = Modifier.fillMaxWidth()) { Text("Allow opening the block screen") }
         if (showRestrictedHelp && (!health.usageAccess || !health.overlayAllowed)) {
-            PromiseRow(Icons.Outlined.Info, "If a switch is greyed out, open App info, tap ⋮, then \"Allow restricted settings\", and try again.")
+            PromiseRow(Icons.Outlined.Info, "If a switch is greyed out, tap it once first. Then open App info, tap ⋮, choose \"Allow restricted settings\", and try again.")
             OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) { Text("Open App info") }
         }
         StatusLine("Battery", health.batteryUnrestricted, "Unrestricted", "Optional")
@@ -167,7 +167,11 @@ private fun UsageSetup(
         if (!health.batteryUnrestricted) OutlinedButton(onClick = onBattery, modifier = Modifier.fillMaxWidth()) { Text("Let it run in the background") }
     }
     if (health.engineReady && !health.watcherRunning) {
-        SectionCard(title = "App blocking isn't running", subtitle = "Android stopped it or hasn't started it yet. Your websites and services are still blocked.") {
+        SectionCard(
+            title = "App blocking isn't running",
+            subtitle = if (health.watcherRefused) "Android wouldn't start it in the background. Start it again here, while FocusGuard is open. Your websites and services are still blocked."
+            else "Android stopped it or hasn't started it yet. Your websites and services are still blocked.",
+        ) {
             Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Start it again") }
             if (!health.batteryUnrestricted) PromiseRow(Icons.Outlined.BatteryChargingFull, "Letting FocusGuard run in the background keeps this from happening.")
         }
@@ -181,10 +185,10 @@ private fun UsageSetup(
             OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) { Text("Open App info") }
         }
     }
-    if (health.accessibilityEnabled) {
+    if (health.accessibilityEnabled || health.protectionEnabled) {
         SectionCard(
             title = "Accessibility is still on",
-            subtitle = "Payment apps check for it. Turn FocusGuard off in Accessibility; Usage access does the blocking now.",
+            subtitle = "Payment apps check for it. Turn both FocusGuard switches off in Accessibility; Usage access does the blocking now.",
         ) {
             OutlinedButton(onClick = onOpenAccessibility, modifier = Modifier.fillMaxWidth()) { Text("Open Accessibility settings") }
         }

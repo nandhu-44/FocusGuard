@@ -254,7 +254,7 @@ private fun CustomDnsCard(
     SectionCard(
         title = "Custom DNS",
         subtitle = "Optional. FocusGuard blocks your lists first, then sends every other lookup to the DNS server you choose, " +
-            "such as your router, a Pi-hole, or a privacy or family filter.",
+            "such as your router, a home DNS filter, or a privacy or family filter.",
     ) {
         if (notice) {
             Text(

@@ -1,5 +1,6 @@
 package com.focusguard.app
 
+import com.focusguard.core.model.FocusPreset
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -66,8 +67,10 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         policy.blockedNow(graph.now(), usage?.day(graph.ledger.currentDay())).count { graph.installedApps.isInstalled(it) }
     }.flowOn(Dispatchers.IO)
 
-    private val liveHealth = combine(health, BlockerService.running, NotificationHider.listening, AppWatchService.running, BlockAcks.heldBack) { h, running, listening, watching, held ->
-        h.copy(serviceRunning = running, notificationListening = listening, watcherRunning = watching, blockHeldBack = held)
+    private val watch = combine(AppWatchService.running, BlockAcks.heldBack, graph.watchController.startRefused) { watching, held, refused -> Triple(watching, held, refused) }
+
+    private val liveHealth = combine(health, BlockerService.running, NotificationHider.listening, watch) { h, running, listening, w ->
+        h.copy(serviceRunning = running, notificationListening = listening, watcherRunning = w.first, blockHeldBack = w.second, watcherRefused = w.third)
     }
 
     private val web = combine(graph.vpnController.status, graph.vpnController.recentLookups) { status, recent -> Web(status, recent) }
@@ -125,6 +128,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         refreshTick.value += 1
         graph.examController.reconcile()
         graph.vpnController.sync()
+        graph.watchController.sync()
         viewModelScope.launch(Dispatchers.IO) {
             graph.essentials.refresh()
             val read = Health.read(graph.appContext)
@@ -154,7 +158,7 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setAlwaysAllowed(packages: Set<String>) = guarded("Change never-blocked apps?") { it.copy(alwaysAllowed = packages) }
 
-    fun saveBlocklist(list: Blocklist, onSaved: () -> Unit = {}) = guarded("Save \"${list.name}\"?", onSaved) { it.save(list, ::newId) }
+    fun saveBlocklist(list: Blocklist, onSaved: () -> Unit = {}) = guarded("Save \"${list.name}\"?", onSaved) { it.save(list.withNote(list.note), ::newId) }
 
     fun deleteBlocklist(id: String, onDeleted: () -> Unit = {}) = guarded("Delete this list?", onDeleted) { it.remove(id) }
 
@@ -253,12 +257,14 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         val runtime = graph.stateStore.state.first()
         graph.awaitClock()
         val now = graph.now()
+        val after = transform(before)
         val reasons = ChangeClassifier.loosening(
             before,
-            transform(before),
+            after,
             LockMachine.lockedLists(runtime, now),
             LockMachine.active(runtime, now).isNotEmpty(),
             protectedLock = LockMachine.guarded(runtime, now) != null,
+            engineReady = after.appBlocking == before.appBlocking || Health.engineReady(graph.appContext, after.appBlocking),
         )
         if (reasons.isEmpty()) {
             graph.configStore.update(transform)
@@ -273,12 +279,14 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun retryWebBlocking() = graph.vpnController.retry()
 
-    fun setAppBlocking(engine: AppBlocking) =
+    fun setAppBlocking(engine: AppBlocking) {
+        if (state.value?.config?.appBlocking == engine) return
         guarded("Change how FocusGuard closes apps?", onDone = {
             graph.lockController.record(IntegrityKind.ENGINE_CHANGED, if (engine == AppBlocking.USAGE_ACCESS) "Usage access" else "Accessibility")
             graph.watchController.sync()
             refresh()
         }) { it.copy(appBlocking = engine) }
+    }
 
     fun restartWatcher() {
         graph.watchController.sync()
@@ -293,6 +301,12 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         }
 
     fun dismissDnsNotice() = update { it.copy(dnsNotice = false) }
+
+    fun saveFocusPreset(preset: FocusPreset) = update { it.copy(focus = it.focus.withPreset(preset)) }
+
+    fun renameFocusPreset(id: String, name: String) = update { it.copy(focus = it.focus.renamePreset(id, name)) }
+
+    fun deleteFocusPreset(id: String) = update { it.copy(focus = it.focus.withoutPreset(id)) }
 
     fun startFocus(prefs: FocusPrefs, goal: String) {
         viewModelScope.launch {

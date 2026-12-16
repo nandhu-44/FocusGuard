@@ -125,4 +125,12 @@ class ForegroundTrackerTest {
         tracker.accept(listOf(resume(now - 12 * 60_000L, "com.instagram.android")), now).forEach { controller.onWindowStateChanged(it.pkg, it.cls) }
         assertEquals(listOf("com.instagram.android"), host.blocks)
     }
+
+    @Test fun aClockThatSlipsBackNeverAsksForAWindowThatEndsBeforeItStarts() {
+        tracker.accept(listOf(resume(now + 30_000L, "com.a")), now + 30_000L)
+        assertTrue(tracker.begin(now) < now)
+        assertTrue(tracker.begin(now + 30_000L) < now + 30_000L)
+        tracker.accept(emptyList(), now + 1_000L)
+        assertTrue(tracker.begin(now + 1_000L) < now + 1_000L)
+    }
 }

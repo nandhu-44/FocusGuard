@@ -1,5 +1,6 @@
 package com.focusguard.app.ui
 
+import com.focusguard.core.model.FocusPreset
 import com.focusguard.app.exam.ExamDraft
 import com.focusguard.app.guard.CaptureState
 import com.focusguard.app.lock.GuardianAction
@@ -149,4 +150,7 @@ class AppActions(
     val onOpenOverlaySettings: () -> Unit = {},
     val onRequestBatteryUnrestricted: () -> Unit = {},
     val onRestartWatcher: () -> Unit = {},
+    val onSaveFocusPreset: (FocusPreset) -> Unit = {},
+    val onRenameFocusPreset: (String, String) -> Unit = { _, _ -> },
+    val onDeleteFocusPreset: (String) -> Unit = {},
 )

@@ -161,6 +161,8 @@ fun SettingsScreen(
             NavRow(
                 "Lock protection",
                 when {
+                    health.usageEngine && health.deviceAdmin -> "Uninstall shield is on"
+                    health.usageEngine -> "Uninstall shield and Always-on VPN for locks"
                     lockProtected && health.protectionOn -> "Protecting FocusGuard until your lock ends"
                     lockProtected -> "Your lock needs FocusGuard Protection switched on"
                     health.deviceAdmin -> "Uninstall shield is on"
@@ -168,6 +170,7 @@ fun SettingsScreen(
                 },
                 Icons.Outlined.AdminPanelSettings,
                 trailing = when {
+                    health.usageEngine -> if (health.deviceAdmin) "Shield on" else null
                     lockProtected && health.protectionOn -> "On"
                     lockProtected -> "Off"
                     health.deviceAdmin -> "Shield on"

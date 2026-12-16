@@ -1,5 +1,10 @@
 package com.focusguard.app.ui.onboarding
 
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.RadioButton
+import com.focusguard.core.model.AppBlocking
+import com.focusguard.app.system.HealthState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,6 +83,11 @@ fun OnboardingScreen(
     initialGoal: Goal? = null,
     webConsented: Boolean = false,
     onAllowWebBlocking: () -> Unit = {},
+    health: HealthState = HealthState(accessibilityEnabled = accessibilityOn),
+    onChooseEngine: (AppBlocking) -> Unit = {},
+    onOpenUsageAccess: () -> Unit = {},
+    onOpenOverlay: () -> Unit = {},
+    onBattery: () -> Unit = {},
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     var goal by rememberSaveable { mutableStateOf(initialGoal) }
@@ -101,6 +111,11 @@ fun OnboardingScreen(
                     onContinue = { step = 2 },
                 )
                 else -> ProtectStep(
+                    health = health,
+                    onChooseEngine = onChooseEngine,
+                    onOpenUsageAccess = onOpenUsageAccess,
+                    onOpenOverlay = onOpenOverlay,
+                    onBattery = onBattery,
                     accessibilityOn = accessibilityOn,
                     showRestrictedHelp = showRestrictedHelp,
                     webConsented = webConsented,
@@ -200,6 +215,11 @@ private fun ColumnScope.DistractionsStep(
 
 @Composable
 private fun ColumnScope.ProtectStep(
+    health: HealthState,
+    onChooseEngine: (AppBlocking) -> Unit,
+    onOpenUsageAccess: () -> Unit,
+    onOpenOverlay: () -> Unit,
+    onBattery: () -> Unit,
     accessibilityOn: Boolean,
     showRestrictedHelp: Boolean,
     webConsented: Boolean,
@@ -211,12 +231,42 @@ private fun ColumnScope.ProtectStep(
 ) {
     Text("Turn on the app blocker", style = MaterialTheme.typography.headlineMedium)
     Text(
-        "FocusGuard uses an Accessibility service to see which app is opening, and closes it if you blocked it. " +
-            "It only sees which app opens, never what's on your screen.",
+        "How should FocusGuard close the apps you block? Either way it only sees which app opens, never what's on your screen.",
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    SectionCard {
+    EngineChoice(
+        selected = !health.usageEngine,
+        title = "Instant, uses Accessibility",
+        body = "Closes blocked apps the moment they open. Some payment apps, like Google Pay and super.money, refuse to work while it's on.",
+        onClick = { onChooseEngine(AppBlocking.ACCESSIBILITY) },
+    )
+    EngineChoice(
+        selected = health.usageEngine,
+        title = "Payment-app friendly, uses Usage access",
+        body = "Checks the app in front about once a second, so a blocked app can show for a moment. Pick this if you pay with UPI apps on this phone.",
+        onClick = { onChooseEngine(AppBlocking.USAGE_ACCESS) },
+    )
+    if (health.usageEngine) {
+        SectionCard(title = "Set it up") {
+            UsageStep("Usage access", "Lets FocusGuard see which app is in front.", health.usageAccess, "Allow Usage access", onOpenUsageAccess)
+            UsageStep(
+                "Open the block screen",
+                "Android calls this \"Display over other apps\". FocusGuard never draws over other apps; it only needs this to open its block screen.",
+                health.overlayAllowed,
+                "Allow opening the block screen",
+                onOpenOverlay,
+            )
+            UsageStep("Run in the background (optional)", "Stops Android from pausing app blocking to save battery.", health.batteryUnrestricted, "Allow", onBattery, optional = true)
+        }
+        if (showRestrictedHelp && (!health.usageAccess || !health.overlayAllowed)) {
+            SectionCard(title = "Switch greyed out or \"Restricted setting\"?") {
+                Text("Tap the greyed-out switch once first. Then open App info, tap ⋮ in the top corner, choose \"Allow restricted settings\", and come back.", style = MaterialTheme.typography.bodyMedium)
+                OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) { Text("Open App info") }
+            }
+        }
+    }
+    if (!health.usageEngine) SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconBadge(
                 if (accessibilityOn) Icons.Outlined.CheckCircle else Icons.Outlined.Block,
@@ -238,7 +288,7 @@ private fun ColumnScope.ProtectStep(
             Button(onClick = onOpenAccessibility, modifier = Modifier.fillMaxWidth()) { Text("Open Accessibility settings") }
         }
     }
-    if (showRestrictedHelp && !accessibilityOn) {
+    if (showRestrictedHelp && !accessibilityOn && !health.usageEngine) {
         SectionCard(title = "Switch greyed out or \"Restricted setting\"?") {
             PromiseRow(Icons.Outlined.ErrorOutline, "Android limits apps installed from a file. This is a one-time step.")
             Text(
@@ -277,8 +327,48 @@ private fun ColumnScope.ProtectStep(
         PromiseRow(Icons.Outlined.LockClock, "Every lock ends on time and has an emergency exit.")
         PromiseRow(Icons.Outlined.PhoneAndroid, "Phone, messages, camera and Settings always work.")
     }
+    val ready = if (health.usageEngine) health.usageAccess && health.overlayAllowed else accessibilityOn
     Button(onClick = onFinish, modifier = Modifier.fillMaxWidth().height(52.dp)) {
-        Text(if (accessibilityOn) "Finish" else "Finish, I'll turn it on later")
+        Text(if (ready) "Finish" else "Finish, I'll turn it on later")
     }
     TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Back") }
+}
+
+
+@Composable
+private fun EngineChoice(selected: Boolean, title: String, body: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        shape = CardShape,
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        ),
+    ) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.Top) {
+            RadioButton(selected = selected, onClick = null)
+            Spacer(Modifier.width(12.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsageStep(title: String, body: String, done: Boolean, action: String, onAction: () -> Unit, optional: Boolean = false) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            if (done) "Done" else if (optional) "Optional" else "Needed",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (done) MaterialTheme.colorScheme.primary else if (optional) MaterialTheme.colorScheme.onSurfaceVariant else LocalExtraColors.current.warn,
+        )
+    }
+    if (!done) OutlinedButton(onClick = onAction, modifier = Modifier.fillMaxWidth()) { Text(action) }
 }

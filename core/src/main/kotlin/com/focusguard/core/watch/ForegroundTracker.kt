@@ -17,7 +17,11 @@ class ForegroundTracker(
 
     val isCold: Boolean get() = cursor == 0L
 
-    fun begin(now: Long): Long = if (isCold) now - coldLookbackMs else cursor - overlapMs
+    fun begin(now: Long): Long {
+        if (isCold) return now - coldLookbackMs
+        if (cursor > now + overlapMs) cursor = now - maxWindowMs
+        return minOf(cursor, now) - overlapMs
+    }
 
     fun accept(resumes: List<UsageSignal>, now: Long): List<Transition> {
         val cold = isCold

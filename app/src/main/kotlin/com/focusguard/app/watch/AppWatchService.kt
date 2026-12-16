@@ -40,13 +40,20 @@ class AppWatchService : Service() {
     private val tracker = ForegroundTracker()
     private var scope: CoroutineScope? = null
     private var accessLost = false
+    private var started = false
+    private var selfStopped = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         graph = (application as FocusGuardApp).graph
-        promote()
+        if (!promote()) {
+            graph.watchController.refused()
+            stopSelf()
+            return
+        }
+        started = true
         launcher = BlockLauncher(this)
         host = AndroidEnforcementHost(this, graph, launch = launcher::show, onCheckDue = { controller.onCheckDue() }, trustClasses = true)
         controller = EnforcementController(host) { graph.policyRepository.policy.value }
@@ -56,7 +63,7 @@ class AppWatchService : Service() {
         val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = serviceScope
         serviceScope.launch {
-            graph.configStore.config.map { it.appBlocking }.distinctUntilChanged().collect { if (it != AppBlocking.USAGE_ACCESS) stopSelf() }
+            graph.configStore.config.map { it.appBlocking }.distinctUntilChanged().collect { if (it != AppBlocking.USAGE_ACCESS) stepAside() }
         }
         serviceScope.launch { graph.policyRepository.policy.drop(1).collect { controller.onPolicyChanged() } }
         serviceScope.launch {
@@ -71,13 +78,22 @@ class AppWatchService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        promote()
+        if (!started) return START_NOT_STICKY
+        if (!promote()) {
+            graph.watchController.refused()
+            stopSelf()
+            return START_NOT_STICKY
+        }
         return START_STICKY
     }
 
     override fun onDestroy() {
+        if (!started) {
+            super.onDestroy()
+            return
+        }
         _running.value = false
-        if (graph.policyRepository.domain.value?.config?.appBlocking == AppBlocking.USAGE_ACCESS) graph.lockController.record(IntegrityKind.WATCHER_STOPPED)
+        if (!selfStopped && graph.watchController.wanted) graph.lockController.record(IntegrityKind.WATCHER_STOPPED)
         watcher.quit()
         controller.onScreenOff()
         graph.ledger.flush()
@@ -89,13 +105,25 @@ class AppWatchService : Service() {
         super.onDestroy()
     }
 
-    private fun promote() {
+    private fun promote(): Boolean {
         val notification = WatchNotifications.status(this)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(WatchNotifications.STATUS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(WatchNotifications.STATUS_ID, notification)
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(WatchNotifications.STATUS_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(WatchNotifications.STATUS_ID, notification)
+            }
+            true
+        } catch (e: IllegalStateException) {
+            false
+        } catch (e: SecurityException) {
+            false
         }
+    }
+
+    private fun stepAside() {
+        selfStopped = true
+        stopSelf()
     }
 
     private fun resumeIfAwake() {

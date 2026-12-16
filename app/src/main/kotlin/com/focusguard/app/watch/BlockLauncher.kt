@@ -28,17 +28,24 @@ object BlockAcks {
     internal fun settle(shownOnTime: Boolean) {
         _heldBack.value = !shownOnTime
     }
+
+    internal fun reset() {
+        shown.set(issued.get())
+        _heldBack.value = false
+    }
 }
 
 class BlockLauncher(private val context: Context, private val ackMs: Long = ACK_MS) {
     private val handler = Handler(Looper.getMainLooper())
     private val timeoutToken = Any()
     private var pending: String? = null
+    private var pendingToken = 0L
 
     fun show(pkg: String, block: Verdict.Block) {
-        if (pending == pkg) return
-        pending = pkg
+        if (pending == pkg && !BlockAcks.wasShown(pendingToken)) return
         val token = BlockAcks.issue()
+        pending = pkg
+        pendingToken = token
         val intent = BlockActivity.intent(context, pkg, block).putExtra(BlockActivity.EXTRA_TOKEN, token)
         val started = try {
             context.startActivity(intent)
@@ -52,10 +59,14 @@ class BlockLauncher(private val context: Context, private val ackMs: Long = ACK_
     fun dispose() {
         handler.removeCallbacksAndMessages(timeoutToken)
         pending = null
+        pendingToken = 0L
     }
 
     private fun settle(pkg: String, block: Verdict.Block, token: Long) {
-        pending = null
+        if (pendingToken == token) {
+            pending = null
+            pendingToken = 0L
+        }
         val shown = BlockAcks.wasShown(token)
         BlockAcks.settle(shown)
         if (!shown) WatchNotifications.nudge(context, pkg, block)

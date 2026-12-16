@@ -53,7 +53,19 @@ if grep -qi debuggable <<< "$manifest"; then
   exit 1
 fi
 
-for cls in "com.focusguard.core.model.Config\$\$serializer" "com.focusguard.core.model.RuntimeState\$\$serializer" "com.focusguard.core.lock.Lock\$\$serializer" "com.focusguard.core.exam.Exam\$\$serializer" "com.focusguard.app.ui.nav.EditorRoute\$\$serializer"; do
+for perm in android.permission.PACKAGE_USAGE_STATS android.permission.SYSTEM_ALERT_WINDOW; do
+  if ! grep -qF "\"$perm\"" <<< "$manifest"; then
+    echo "The release manifest is missing $perm"
+    exit 1
+  fi
+done
+
+if ! awk '/E: service/{s=0} /AppWatchService/{s=1} s&&/foregroundServiceType/{print; exit}' <<< "$manifest" | grep -q '0x40000000'; then
+  echo "AppWatchService isn't a specialUse foreground service"
+  exit 1
+fi
+
+for cls in "com.focusguard.core.model.Config\$\$serializer" "com.focusguard.core.model.RuntimeState\$\$serializer" "com.focusguard.core.lock.Lock\$\$serializer" "com.focusguard.core.exam.Exam\$\$serializer" "com.focusguard.app.ui.nav.EditorRoute\$\$serializer" "com.focusguard.core.model.CustomDns\$\$serializer" "com.focusguard.core.model.FocusPreset\$\$serializer"; do
   if ! grep -qF "$cls -> $cls:" "$mapping"; then
     echo "R8 renamed or removed $cls"
     exit 1

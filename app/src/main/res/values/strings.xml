@@ -18,4 +18,5 @@
     <string name="channel_focus_done_description">Tells you when a focus session ends.</string>
     <string name="channel_locks">Locks</string>
     <string name="channel_locks_description">Tells you when a lock ends or its emergency exit is ready.</string>
+    <string name="tile_label">Focus</string>
 </resources>

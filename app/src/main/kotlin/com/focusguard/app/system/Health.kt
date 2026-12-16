@@ -29,11 +29,13 @@ data class HealthState(
     val notificationListening: Boolean = false,
     val deviceAdmin: Boolean = false,
     val protectionOn: Boolean = false,
+    val protectionEnabled: Boolean = false,
     val engine: AppBlocking = AppBlocking.ACCESSIBILITY,
     val usageAccess: Boolean = false,
     val overlayAllowed: Boolean = false,
     val watcherRunning: Boolean = false,
     val blockHeldBack: Boolean = false,
+    val watcherRefused: Boolean = false,
     val batteryUnrestricted: Boolean = false,
 ) {
     val usageEngine: Boolean get() = engine == AppBlocking.USAGE_ACCESS
@@ -70,6 +72,7 @@ object Health {
         notificationListening = NotificationHider.listening.value,
         deviceAdmin = DeviceAdmin.isActive(context),
         protectionOn = ProtectionService.running.value && enabled(context, protectionComponent(context)),
+        protectionEnabled = enabled(context, protectionComponent(context)),
         usageAccess = usageAccess(context),
         overlayAllowed = overlayAllowed(context),
         watcherRunning = AppWatchService.running.value,
@@ -97,6 +100,11 @@ object Health {
     }
 
     fun overlayAllowed(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+    fun engineReady(context: Context, engine: AppBlocking): Boolean = when (engine) {
+        AppBlocking.ACCESSIBILITY -> accessibilityEnabled(context)
+        AppBlocking.USAGE_ACCESS -> usageAccess(context) && overlayAllowed(context)
+    }
 
     fun batteryUnrestricted(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == true

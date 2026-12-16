@@ -1,5 +1,9 @@
 package com.focusguard.app.ui
 
+import androidx.compose.ui.test.hasContentDescription
+import com.focusguard.core.model.AppBlocking
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
@@ -53,26 +57,68 @@ class TodayFlowTest {
         }
     }
 
+    private fun openDetails() {
+        compose.onNodeWithText("What's on").performScrollTo().performClick()
+        compose.onNodeWithText("Turned on").assertIsDisplayed()
+    }
+
     private fun openTurnedOn(title: String) {
         show(everythingOn)
-        compose.onNodeWithText("Turned on").performScrollTo().assertIsDisplayed()
-        compose.onNode(hasText(title) and hasClickAction()).performScrollTo().performClick()
+        openDetails()
+        compose.onNode(hasText(title) and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
     }
 
-    @Test fun todayListsEverythingThatIsOnWithoutTheGoalLabel() {
+    @Test fun todayShowsEverythingThatIsOnAsPillsWithDetailsOneTapAway() {
         show(everythingOn)
         compose.onNodeWithText("Goal:", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Distractions · switch each one on or off in Blocks").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Blocks sites in every browser and app · Custom DNS · Strict mode").performScrollTo().assertIsDisplayed()
-        listOf("Hiding notifications", "Uninstall shield", "Always-on VPN").forEach {
-            compose.onNode(hasText(it) and hasClickAction()).performScrollTo().assertIsDisplayed()
+        listOf("Block lists", "Website blocking", "Hiding notifications", "Uninstall shield", "Always-on VPN", "Guardian").forEach {
+            compose.onNode(hasContentDescription("$it is on", substring = true) and hasClickAction()).performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithText("Their code can end a lock early or give a break · in Settings").performScrollTo().assertIsDisplayed()
+        listOf("1 list", "Quiet alerts", "Shield", "Always-on").forEach { compose.onNodeWithText(it).performScrollTo().assertIsDisplayed() }
+        openDetails()
+        listOf(
+            "Distractions · switch each one on or off in Blocks",
+            "Blocks sites in every browser and app · Custom DNS · Strict mode",
+            "Their code can end a lock early or give a break · in Settings",
+        ).forEach { compose.onNodeWithText(it).assertExists() }
     }
 
-    @Test fun nothingOnMeansNoTurnedOnCard() {
+    @Test fun aPillOpensItsSettingDirectly() {
+        show(everythingOn)
+        compose.onNode(hasContentDescription("Website blocking is on", substring = true) and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("Block websites").assertIsDisplayed()
+    }
+
+    @Test fun usageAccessModeShowsAsAPillThatOpensItsSetup() {
+        show(everythingOn.copy(health = healthy.copy(engine = AppBlocking.USAGE_ACCESS, usageAccess = true, overlayAllowed = true, watcherRunning = true)))
+        compose.onNode(hasText("Payment-app friendly") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("How FocusGuard closes apps").assertIsDisplayed()
+    }
+
+    @Test fun nothingOnMeansNoPills() {
         show(AppUiState(Config(onboardingDone = true), health = healthy, now = now))
-        compose.onNodeWithText("Turned on").assertDoesNotExist()
+        compose.onNodeWithText("What's on").assertDoesNotExist()
+    }
+
+    @Test @RobolectricConfig(qualifiers = "w360dp-h640dp")
+    fun startFocusAndExamModeFitAboveTheFoldOnASmallPhone() {
+        show(everythingOn)
+        val bar = compose.onNodeWithText("Settings").fetchSemanticsNode().boundsInRoot
+        listOf("Start focus", "Exam mode").forEach {
+            val tile = compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot
+            kotlin.test.assertTrue(tile.bottom <= bar.top, "$it ends at ${tile.bottom}, the tab bar starts at ${bar.top}")
+        }
+    }
+
+    @Test fun aProtectedLockInUsageAccessModeDoesNotAskForAccessibility() {
+        val state = AppUiState(
+            Config(onboardingDone = true, blocklists = lists),
+            health = healthy.copy(engine = AppBlocking.USAGE_ACCESS, usageAccess = true, overlayAllowed = true, watcherRunning = true),
+            runtime = RuntimeState(locks = listOf(protectedLock)),
+            now = now,
+        )
+        show(state)
+        compose.onNodeWithText("Finish protecting your lock").assertDoesNotExist()
     }
 
     @Test fun theListsRowOpensBlocks() {
@@ -157,7 +203,7 @@ class TodayFlowTest {
     @Test fun runningProtectionIsListedAndNoLongerNags() {
         show(AppUiState(Config(onboardingDone = true, blocklists = lists), health = healthy.copy(protectionOn = true), runtime = RuntimeState(locks = listOf(protectedLock)), now = now))
         compose.onNodeWithText("Finish protecting your lock").assertDoesNotExist()
-        compose.onNode(hasText("FocusGuard Protection") and hasClickAction()).performScrollTo().performClick()
+        compose.onNode(hasContentDescription("FocusGuard Protection is on", substring = true) and hasClickAction()).performScrollTo().performClick()
         compose.onNodeWithText("Protected until tomorrow 12:00").assertIsDisplayed()
     }
 }
