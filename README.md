@@ -27,9 +27,9 @@ Everything runs locally on your phone with no account, no tracking, and no serve
 
 ## Built for Android
 
-FocusGuard is made for Android alone, natively in Kotlin. Working directly with Android's accessibility and VPN services lets it enforce blocks at the system level, across every app and browser. It also keeps the app small and quick: about a 2 MB download, with no cross-platform layer, no web views and nothing running on a server. It wakes only when something happens, like switching apps, a website lookup or a rule changing, and otherwise stays out of your way.
+FocusGuard is made for Android alone, natively in Kotlin. Working directly with Android's accessibility, usage access and VPN services lets it enforce blocks at the system level, across every app and browser. It also keeps the app small and quick: about a 2 MB download, with no cross-platform layer, no web views and nothing running on a server. It wakes only when something happens, like switching apps, a website lookup or a rule changing, and otherwise stays out of your way.
 
-If there's enough interest, FocusGuard may become fully open source and come to Windows, macOS and iOS too.
+If there's enough interest, FocusGuard may come to Windows, macOS and iOS too.
 
 ## Install
 
@@ -37,7 +37,7 @@ Download `FocusGuard-v*.apk` from [GitHub Releases](https://github.com/nandhu-44
 
 **UPI and payment apps:** some payment and banking apps (such as Google Pay and super.money) refuse to work while any third-party Accessibility service is on. Choose **Payment-app friendly** app blocking in onboarding or in Settings under App blocker. It uses Usage access instead of Accessibility, so these apps keep working. Google Pay may need one phone restart after Accessibility is turned off.
 
-On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
+On Android 13 and later, sideloaded apps need one extra tap to enable Accessibility or Usage access: open FocusGuard's App info, tap ⋮, then **Allow restricted settings**. FocusGuard guides you through it during setup.
 
 The [Get started guide](https://nandhu-44.github.io/FocusGuard/start.html) covers each setup step, keeping FocusGuard running on Samsung, Xiaomi, OnePlus and other phones, and verifying your download.
 
