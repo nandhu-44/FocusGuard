@@ -4,11 +4,11 @@
 
 <h1 align="center">FocusGuard</h1>
 
-<p align="center">A lightweight Android app that keeps you focused: block distracting apps and websites system-wide, lock in for focus sessions or exams, and pair with a friend or parent for accountability.</p>
+<p align="center">A lightweight Android app that blocks distracting apps and websites system-wide, locks you in for focus sessions or exams, and lets a friend or parent keep you accountable.</p>
 
-<p align="center"><b>Android-only · Native Kotlin · 100% on-device · Source-available</b></p>
+<p align="center"><b>Free for personal use · Android 8+ · 100% on-device · Source-available (PolyForm Noncommercial)</b></p>
 
-<p align="center"><a href="https://nandhu-44.github.io/FocusGuard/">Website</a> · <a href="https://nandhu-44.github.io/FocusGuard/start.html">Get started</a> · <a href="https://github.com/nandhu-44/FocusGuard/releases/latest">Download</a></p>
+<p align="center">Only official sources: this repo's <a href="https://github.com/nandhu-44/FocusGuard/releases">Releases</a> and <a href="https://nandhu-44.github.io/FocusGuard/">nandhu-44.github.io/FocusGuard</a> · <a href="https://nandhu-44.github.io/FocusGuard/start.html">Get started</a></p>
 
 ## Features
 
@@ -29,7 +29,7 @@ Everything runs locally on your phone with no account, no tracking, and no serve
 
 FocusGuard is made for Android alone, natively in Kotlin. Working directly with Android's accessibility, usage access and VPN services lets it enforce blocks at the system level, across every app and browser. It also keeps the app small and quick: about a 2 MB download, with no cross-platform layer, no web views and nothing running on a server. It wakes only when something happens, like switching apps, a website lookup or a rule changing, and otherwise stays out of your way.
 
-If there's enough interest, FocusGuard may come to Windows, macOS and iOS too.
+If enough people ask, FocusGuard may come to Windows and macOS too.
 
 ## Install
 
@@ -53,10 +53,10 @@ The APK is written to `app/build/outputs/apk/debug/`. `core/` holds the pure Kot
 
 ## Docs
 
-[Website](https://nandhu-44.github.io/FocusGuard/) · [Guide](https://nandhu-44.github.io/FocusGuard/guide.html) · [FAQ](https://nandhu-44.github.io/FocusGuard/faq.html) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Website](https://nandhu-44.github.io/FocusGuard/) · [Guide](https://nandhu-44.github.io/FocusGuard/guide.html) · [FAQ](https://nandhu-44.github.io/FocusGuard/faq.html) · [Every network call](https://nandhu-44.github.io/FocusGuard/network.html) · [Compare](https://nandhu-44.github.io/FocusGuard/compare.html) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 ## License
 
 [PolyForm Noncommercial License 1.0.0](LICENSE). FocusGuard is source-available: free to use, inspect, fork, and modify for personal and noncommercial use.
 
-FocusGuard exists to keep focus tools free, local, and private, with no subscriptions, ads, or tracking. The code is public so anyone can audit or customize it, while the noncommercial license prevents third parties from repackaging and selling it. Commercial use requires written permission from the author. See [NOTICE](NOTICE).
+FocusGuard exists to keep focus tools free, local, and private, with no subscriptions, ads, or tracking. The code is public so anyone can audit or customize it, while the noncommercial license prevents third parties from repackaging and selling it. Schools, colleges, charities and government bodies can use it free under the license; businesses, such as coaching centres, companies and device sellers, need a commercial license. For a commercial license or help setting FocusGuard up for a group, see [Support](https://nandhu-44.github.io/FocusGuard/support.html#business). See [NOTICE](NOTICE).

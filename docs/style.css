@@ -1,3 +1,11 @@
+@font-face {
+  font-family: "FocusGuard Serif";
+  src: url("fonts/instrument-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg: #000000;
@@ -20,6 +28,7 @@
   --radius: 16px;
   --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --serif: "FocusGuard Serif", Georgia, "Times New Roman", serif;
 }
 
 :root[data-theme="light"] {
@@ -452,8 +461,130 @@ html:has(.lightbox[open]) {
   margin: 0 0 20px;
 }
 
-.hero h1 span {
+.hero h1 span,
+.serif {
   color: var(--accent);
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
+.stats {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 6px 0 0;
+}
+
+.stats strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.pin-download {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 60;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translateY(12px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.pin-download.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin-download {
+    transition: none;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+}
+
+.table-wrap th,
+.table-wrap td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.table-wrap thead th {
+  background: var(--surface-2);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-wrap tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.table-wrap tr:last-child td,
+.table-wrap tr:last-child th {
+  border-bottom: 0;
+}
+
+.table-wrap table.wide {
+  min-width: 880px;
+}
+
+.table-wrap table.wide td {
+  min-width: 120px;
+}
+
+.table-wrap table.wide th:first-child {
+  white-space: normal;
+  width: 130px;
+  min-width: 110px;
+}
+
+.section.measure > h2:not(:first-child) {
+  margin-top: 40px;
+}
+
+.table-wrap .ours {
+  background: var(--surface-2);
+}
+
+.release {
+  border-top: 1px solid var(--border);
+  padding: 28px 0 8px;
+}
+
+.release h2 {
+  margin: 0 0 4px;
+}
+
+.release .meta {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 14px;
+}
+
+.release .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  font-size: 14px;
+  margin: 14px 0 0;
 }
 
 .lede {

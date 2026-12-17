@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Network calls · FocusGuard</title>
+    <meta name="description" content="Every network call FocusGuard makes, and every Android permission it asks for and why. Only DNS lookups leave your phone.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="canonical" href="https://nandhu-44.github.io/FocusGuard/network.html">
+    <link rel="icon" type="image/png" href="img/mark.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FocusGuard">
+    <meta property="og:title" content="Every network call FocusGuard makes">
+    <meta property="og:description" content="Every network call FocusGuard makes, and every Android permission it asks for and why. Only DNS lookups leave your phone.">
+    <meta property="og:url" content="https://nandhu-44.github.io/FocusGuard/network.html">
+    <meta property="og:image" content="https://nandhu-44.github.io/FocusGuard/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="img/mark.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest" target="_blank" rel="noopener noreferrer">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="page-head">
+        <h1>Every network call FocusGuard makes</h1>
+        <p>There's only one kind, and it's the one you'd make anyway.</p>
+      </div>
+
+      <section class="section measure" aria-labelledby="calls">
+        <h2 id="calls">What leaves your phone</h2>
+        <ol>
+          <li><strong>DNS lookups for sites you haven't blocked.</strong> They go to your network's DNS server, or to the Custom DNS server you set, just as they would without FocusGuard. With Custom DNS set to Encrypted, they go over DNS-over-TLS on port 853, and the server's certificate is checked.</li>
+          <li><strong>One lookup of your encrypted DNS server's name</strong>, if you gave a name without IP addresses. It goes to your network's DNS when FocusGuard connects, and again after 10 minutes or if the server stops answering.</li>
+        </ol>
+        <p>Blocked lookups never leave your phone: FocusGuard answers them itself. Everything else, including what you block, your screen time and your settings, stays on your device.</p>
+        <h2>What FocusGuard never does</h2>
+        <ul class="checks">
+          <li>No analytics, crash reports or usage statistics, not even optional ones.</li>
+          <li>No accounts, no servers, no update checks and no license checks.</li>
+          <li>No ads and no third-party code that talks to the internet.</li>
+          <li>The VPN routes only DNS. Your browsing, downloads and app traffic never pass through FocusGuard.</li>
+        </ul>
+        <h2>Check it yourself</h2>
+        <p>The <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">source</a> is open to read. Automated tests in the project fail if the VPN routes more than DNS, if any code other than encrypted DNS opens a TCP connection, or if any DNS connection could loop back through FocusGuard's own filter.</p>
+        <p>This website is static and has no trackers, cookies or outside fonts and scripts. It is hosted on GitHub Pages, so GitHub may keep its usual server logs. The only thing the site stores on your device is your light or dark theme choice.</p>
+      </section>
+
+      <section class="section measure" aria-labelledby="permissions">
+        <h2 id="permissions">Every permission, and why</h2>
+        <p>Android shows these on FocusGuard's App info page. Several are optional and only used when you turn the matching feature on.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Permission</th><th scope="col">What it's for</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>INTERNET</code></th><td>Forwards lookups for sites you haven't blocked to your network's DNS or your Custom DNS. This is the only network use.</td></tr>
+              <tr><th scope="row"><code>ACCESS_NETWORK_STATE</code></th><td>Knows which network you're on, so lookups go to that network's DNS, and spots Wi-Fi sign-in pages.</td></tr>
+              <tr><th scope="row"><code>BIND_VPN_SERVICE</code></th><td>Runs the website filter as a VPN on your phone. Only DNS lookups go through it; all other traffic is untouched.</td></tr>
+              <tr><th scope="row"><code>BIND_ACCESSIBILITY_SERVICE</code></th><td>The Instant app blocker sees which app opens, never what's on your screen. FocusGuard Protection, a separate switch, guards FocusGuard's own settings during a protected lock.</td></tr>
+              <tr><th scope="row"><code>PACKAGE_USAGE_STATS</code></th><td>Usage access: the Payment-app friendly app blocker sees which app is in front.</td></tr>
+              <tr><th scope="row"><code>SYSTEM_ALERT_WINDOW</code></th><td>“Display over other apps”: lets the Payment-app friendly blocker open FocusGuard's own block screen. Nothing is ever drawn over another app.</td></tr>
+              <tr><th scope="row"><code>QUERY_ALL_PACKAGES</code></th><td>Lists your installed apps, so you can pick them for block lists, focus sessions and exam mode.</td></tr>
+              <tr><th scope="row"><code>REQUEST_DELETE_PACKAGES</code></th><td>Exam mode can offer to uninstall distracting apps. Android asks you to confirm each one.</td></tr>
+              <tr><th scope="row"><code>BIND_DEVICE_ADMIN</code></th><td>The optional uninstall shield. It has no policies, so it can't lock, wipe or change anything.</td></tr>
+              <tr><th scope="row"><code>BIND_NOTIFICATION_LISTENER_SERVICE</code></th><td>Optional: holds notifications from blocked apps until their block ends.</td></tr>
+              <tr><th scope="row"><code>POST_NOTIFICATIONS</code></th><td>Shows focus, lock and website blocking status, and tells you when something needs your attention.</td></tr>
+              <tr><th scope="row"><code>FOREGROUND_SERVICE, FOREGROUND_SERVICE_SPECIAL_USE</code></th><td>Keeps website blocking and Payment-app friendly blocking running, with a notification so you always know.</td></tr>
+              <tr><th scope="row"><code>RECEIVE_BOOT_COMPLETED</code></th><td>Starts blocking again after your phone restarts.</td></tr>
+              <tr><th scope="row"><code>SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM</code></th><td>Ends focus sessions, locks and schedules exactly on time.</td></tr>
+              <tr><th scope="row"><code>REQUEST_IGNORE_BATTERY_OPTIMIZATIONS</code></th><td>Optional: asks Android not to pause Payment-app friendly blocking to save battery.</td></tr>
+              <tr><th scope="row"><code>BIND_QUICK_SETTINGS_TILE</code></th><td>The Focus tile in Quick Settings.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <a class="brand footer-brand" href="./"><img src="img/mark.png" width="26" height="26" alt=""><span>FocusGuard</span></a>
+          <nav class="footer-links" aria-label="Footer">
+            <a href="start.html">Get started</a>
+            <a href="guide.html">Guide</a>
+            <a href="faq.html">FAQ</a>
+            <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+            <a href="compare.html">Compare</a>
+            <a href="network.html">Network calls</a>
+            <a href="changelog.html">Changelog</a>
+            <a href="support.html">Support</a>
+            <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">Source</a>
+            <a href="https://github.com/nandhu-44/FocusGuard/security/policy" target="_blank" rel="noopener noreferrer">Security</a>
+          </nav>
+        </div>
+        <p class="footer-note">FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+  </body>
+</html>

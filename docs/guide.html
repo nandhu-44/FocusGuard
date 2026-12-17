@@ -43,7 +43,7 @@
     </header>
 
     <main id="main" class="wrap">
-      <div class="page-head">
+      <div class="page-head" data-pin-after>
         <h1>Guide</h1>
         <p>Everything FocusGuard can do, and how to make it work for you.</p>
       </div>
@@ -107,7 +107,7 @@
                 <p>Website blocking runs as a small VPN that stays on your phone and carries only DNS lookups. Sites in your lists stop loading in every browser and app, and everything else is untouched. Find it in <span class="path">Settings → Website blocking</span>.</p>
                 <ul>
                   <li><strong>Strict mode</strong> also covers apps that ask public DNS services directly, and steers browsers away from their own encrypted DNS.</li>
-                  <li><strong>Custom DNS</strong> sends lookups for sites you haven't blocked to a DNS server you choose, by IP address, such as a filtering service or your own server. Leave it empty to use your network's DNS. On a Wi-Fi sign-in page, FocusGuard uses the network's DNS until you're signed in.</li>
+                  <li><strong>Custom DNS</strong> sends lookups for sites you haven't blocked to a DNS server you choose, such as a filtering service or your own server. Choose <strong>Standard</strong> and enter its IP addresses, or <strong>Encrypted</strong> and enter its name to use DNS-over-TLS, so nobody on the network can read or change your lookups. Leave it empty to use your network's DNS. On a Wi-Fi sign-in page, FocusGuard uses the network's DNS until you're signed in.</li>
                   <li><strong>Recently blocked</strong> shows which sites were stopped, and when.</li>
                 </ul>
                 <div class="callout tip">
@@ -213,6 +213,7 @@
           </section>
         </div>
       </div>
+      <a class="btn btn-primary pin-download" tabindex="-1" href="https://github.com/nandhu-44/FocusGuard/releases/latest" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>Download</a>
     </main>
 
     <footer class="site-footer">
@@ -224,7 +225,10 @@
             <a href="guide.html">Guide</a>
             <a href="faq.html">FAQ</a>
             <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-            <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a href="compare.html">Compare</a>
+            <a href="network.html">Network calls</a>
+            <a href="changelog.html">Changelog</a>
+            <a href="support.html">Support</a>
             <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">Source</a>
             <a href="https://github.com/nandhu-44/FocusGuard/security/policy" target="_blank" rel="noopener noreferrer">Security</a>
           </nav>

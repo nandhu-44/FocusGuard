@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "docs/**"
+      - "CHANGELOG.md"
+      - "scripts/changelog-page.py"
       - ".github/workflows/pages.yml"
   workflow_run:
     workflows: [Release]
@@ -46,6 +48,29 @@ jobs:
             exit 1
           fi
           echo "Site shows $tag"
+
+      - name: Build the changelog page
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[] | select(.draft | not) | .tag_name] | join(" ")')
+          RELEASED_TAGS="$tags" python3 scripts/changelog-page.py
+
+      - name: Fill in stars and downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          stars=$(gh api "repos/${{ github.repository }}" --jq .stargazers_count)
+          downloads=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[].assets[] | select(.name | endswith(".apk")) | .download_count] | add // 0')
+          if [[ ! "$stars" =~ ^[0-9]+$ || ! "$downloads" =~ ^[0-9]+$ ]]; then
+            echo "::warning::Couldn't read stars ($stars) or downloads ($downloads); leaving them hidden"
+            exit 0
+          fi
+          stars=$(python3 -c "print(f'{$stars:,}')")
+          downloads=$(python3 -c "print(f'{$downloads:,}')")
+          sed -i -E "s#<p class=\"stats\" hidden>#<p class=\"stats\">#; s#<strong class=\"stat-downloads\">[^<]*</strong>#<strong class=\"stat-downloads\">$downloads</strong>#; s#<strong class=\"stat-stars\">[^<]*</strong>#<strong class=\"stat-stars\">$stars</strong>#" docs/index.html
+          grep -q "<strong class=\"stat-stars\">$stars</strong>" docs/index.html
+          echo "Site shows $downloads downloads and $stars stars"
 
       - uses: actions/configure-pages@v5
 

@@ -45,6 +45,16 @@
       });
     }
 
+    var pin = document.querySelector(".pin-download");
+    var after = document.querySelector("[data-pin-after]");
+    if (pin && after && "IntersectionObserver" in window) {
+      new IntersectionObserver(function (entries) {
+        var gone = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
+        pin.classList.toggle("show", gone);
+        pin.setAttribute("tabindex", gone ? "0" : "-1");
+      }).observe(after);
+    }
+
     var reveal = function () {
       var target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
       if (target && target.tagName === "DETAILS") target.open = true;

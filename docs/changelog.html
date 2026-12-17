@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Changelog · FocusGuard</title>
+    <meta name="description" content="Every FocusGuard release, what changed in it, and the files to install and verify it.">
+    <meta name="color-scheme" content="dark light">
+    <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f6f6f8" media="(prefers-color-scheme: light)">
+    <link rel="canonical" href="https://nandhu-44.github.io/FocusGuard/changelog.html">
+    <link rel="icon" type="image/png" href="img/mark.png">
+    <link rel="apple-touch-icon" href="brand/icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="FocusGuard">
+    <meta property="og:title" content="FocusGuard changelog">
+    <meta property="og:description" content="Every FocusGuard release, what changed in it, and the files to install and verify it.">
+    <meta property="og:url" content="https://nandhu-44.github.io/FocusGuard/changelog.html">
+    <meta property="og:image" content="https://nandhu-44.github.io/FocusGuard/img/social-preview.png">
+    <meta property="og:image:width" content="1280">
+    <meta property="og:image:height" content="640">
+    <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="style.css">
+    <script src="site.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap nav">
+        <a class="brand" href="./"><img src="img/mark.png" width="32" height="32" alt=""><span>FocusGuard</span></a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="start.html">Get started</a>
+          <a href="guide.html">Guide</a>
+          <a href="faq.html">FAQ</a>
+          <a href="https://github.com/nandhu-44/FocusGuard/releases/latest" target="_blank" rel="noopener noreferrer">Download</a>
+          <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">GitHub</a>
+        </nav>
+        <button class="icon-btn theme-toggle" id="theme-toggle" type="button" aria-label="Switch theme" title="Switch theme">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" /><path d="M8 2.5v11a5.5 5.5 0 0 0 0-11z" fill="currentColor" stroke="none" /></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" class="wrap">
+      <div class="page-head">
+        <h1>Changelog</h1>
+        <p>Every FocusGuard release, newest first, with the files to install and verify it.</p>
+      </div>
+
+      <section class="section measure" aria-label="Releases">
+        <p class="note">Every release is signed with the same certificate (SHA-256 <code class="fingerprint">87e3d8daf0a7b920674f85d7450c5fb0da7e09e43cb26aa3ecd517393f38db6b</code>). <a href="start.html#verify">How to verify a download</a>.</p>
+        <article class="release" id="v1-5-1">
+          <h2>v1.5.1: Encrypted Custom DNS</h2>
+          <p class="meta">Coming soon</p>
+          <h3>Changes</h3>
+          <ul>
+            <li><strong>Encrypted DNS:</strong> Custom DNS can now use DNS-over-TLS. Choose Encrypted, enter the server's name, and FocusGuard sends every lookup you haven't blocked over an encrypted connection on port 853, after checking the server's certificate. You can add its IP addresses too, so the name never has to be looked up. Blocking still happens on your phone first, and Wi-Fi sign-in pages still use the network's DNS until you're signed in.</li>
+            <li><strong>Official build check:</strong> Settings, About and the Diagnostics report say whether this copy of FocusGuard is an official build, signed with the same certificate as every GitHub release.</li>
+          </ul>
+          <h3>Improvements</h3>
+          <ul>
+            <li><strong>Clear warnings:</strong> if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online.</li>
+            <li><strong>Docs:</strong> the contributing guide describes both ways of blocking apps and Custom DNS, and the license notice carries PolyForm's required notice line.</li>
+          </ul>
+
+        </article>
+        <article class="release" id="v1-5-0">
+          <h2>v1.5.0: Works with payment apps</h2>
+          <p class="meta">Released 2026-12-16</p>
+          <h3>Changes</h3>
+          <ul>
+            <li><strong>Payment-app friendly app blocking:</strong> a new way to close blocked apps that doesn't use Accessibility at all. It uses Usage access to see which app is open, and Display over other apps only so the block screen can open on top. FocusGuard never draws over other apps. Choose it in onboarding or in Settings under App blocker. Google Pay, super.money and other UPI apps that refuse to work while any Accessibility service is on should work with it. Accessibility stays available and is still the only way to protect FocusGuard's own settings during a lock.</li>
+            <li><strong>Custom DNS:</strong> website blocking can send lookups for sites you haven't blocked to a DNS server you choose, by IP address. If you used a family filter before, FocusGuard moves it over to the same servers and tells you once. On a Wi-Fi sign-in page, FocusGuard uses the network's own DNS until you're signed in.</li>
+            <li><strong>No more fallback DNS:</strong> if a network has no DNS servers yet, FocusGuard waits for them instead of sending lookups elsewhere.</li>
+          </ul>
+          <h3>Improvements</h3>
+          <ul>
+            <li><strong>Status chips on Today:</strong> what's on shows as small chips under the main card, and "What's on" opens the full list. Focus and Exam mode sit higher, so they fit on small phones.</li>
+            <li><strong>Limit bars:</strong> each list with a time limit shows how much of today's limit is used, and says when it's used up.</li>
+            <li><strong>Templates:</strong> start a new list from Night wind-down, Study hours or Social limit, filled in with the apps you have installed.</li>
+            <li><strong>Reminder notes:</strong> add a short note to a list, and the block screen shows it, along with how many times you've been stopped today.</li>
+            <li><strong>Focus presets:</strong> save up to four focus setups and start them with one tap. The session shows a countdown ring, and holding to start or stop gives a small buzz.</li>
+            <li><strong>Focus tile:</strong> a Quick Settings tile starts your first preset or opens the running session.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/FocusGuard-v1.5.0.apk">FocusGuard-v1.5.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.5.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+        <article class="release" id="v1-4-0">
+          <h2>v1.4.0: Payment apps and FocusGuard Protection</h2>
+          <p class="meta">Released 2026-12-14</p>
+          <h3>Fixes</h3>
+          <ul>
+            <li><strong>Payment apps:</strong> FocusGuard's app blocker no longer asks Android for permission to read the screen. It only sees which app opens. Payment apps like Google Pay, which refuse payments while an app that can read the screen is on, should work again. Google Pay may need one phone restart.</li>
+          </ul>
+          <h3>Changes</h3>
+          <ul>
+            <li><strong>FocusGuard Protection:</strong> lock protection now runs as its own Accessibility switch. After you start a protected lock, FocusGuard takes you to switch it on, and it turns itself off when the lock ends. Today reminds you while a protected lock is waiting for it.</li>
+            <li><strong>Uninstall shield:</strong> trying to turn the shield off during a protected lock brings up the lock screen, even before FocusGuard Protection is on.</li>
+            <li><strong>Locked focus sessions</strong> keep Strict mode on, and no longer ask for lock protection.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/FocusGuard-v1.4.0.apk">FocusGuard-v1.4.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+        <article class="release" id="v1-3-0">
+          <h2>v1.3.0: Clearer controls</h2>
+          <p class="meta">Released 2026-12-14</p>
+          <h3>Improvements</h3>
+          <ul>
+            <li><strong>Everything that's on, in one place:</strong> Today lists what you've switched on, like block lists, website blocking, hidden notifications, the uninstall shield, Always-on VPN and your guardian. Tap one to change it or turn it off.</li>
+            <li><strong>The way out is where you locked:</strong> a running lock shows on Blocks with its lock options, and Blocks links to website blocking settings.</li>
+            <li><strong>Locks say what they keep on:</strong> before a lock starts, it lists what stays on until it ends, such as Strict mode and FocusGuard's protection, and how to end it early. Locking a focus session says the same.</li>
+            <li><strong>Tidier Settings:</strong> grouped into Blocking and Locks and protection, with a Lock protection status that matches what's actually on, and steps to turn Always-on VPN off.</li>
+            <li><strong>Less clutter:</strong> Today drops the goal label and the duplicate Block apps tile, and gains a Websites tile.</li>
+          </ul>
+          <h3>Fixes</h3>
+          <ul>
+            <li><strong>Paused lists stay paused:</strong> starting a lock or a "Block my lists" focus session no longer switches on, or blocks, lists you paused. A paused list is only included if you tick it, and both screens say what that will do.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/FocusGuard-v1.3.0.apk">FocusGuard-v1.3.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+        <article class="release" id="v1-2-0">
+          <h2>v1.2.0: Uninstall shield</h2>
+          <p class="meta">Released 2026-12-14</p>
+          <h3>New</h3>
+          <ul>
+            <li><strong>Uninstall shield:</strong> an optional switch in Settings → Lock protection, also offered when you start a protected lock. While the lock runs, Android won't uninstall FocusGuard from anywhere, including app stores and app managers. It uses Device Admin with no extra powers, and it turns itself off when the lock ends.</li>
+            <li><strong>Home screen protection:</strong> during a protected lock, the uninstall prompt from your home screen is covered too, not just the ones in Settings.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/FocusGuard-v1.2.0.apk">FocusGuard-v1.2.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+        <article class="release" id="v1-1-0">
+          <h2>v1.1.0: Bottom bar fixes</h2>
+          <p class="meta">Released 2026-12-14</p>
+          <h3>Fixes</h3>
+          <ul>
+            <li><strong>Bottom bar icons:</strong> every tab keeps the same outlined icon when it's selected, so no icon swells, or stays unchanged, as you switch tabs. The highlight and colour still show where you are.</li>
+            <li><strong>Bottom bar labels:</strong> labels stay on one line and on one baseline, even with a large system font on a narrow phone.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/FocusGuard-v1.1.0.apk">FocusGuard-v1.1.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+        <article class="release" id="v1-0-0">
+          <h2>v1.0.0: First release</h2>
+          <p class="meta">Released 2026-12-11</p>
+          <h3>New</h3>
+          <ul>
+            <li><strong>Block lists:</strong> 50 services (every version of each app, plus its websites) or any installed app, always, on a schedule, or with daily limits on time, opens and hours.</li>
+            <li><strong>Websites in every browser and app:</strong> an on-device DNS filter that runs as a local VPN for DNS lookups only, with a strict mode and an optional family filter (Cloudflare, CleanBrowsing or AdGuard).</li>
+            <li><strong>Focus sessions:</strong> block your lists, or allow only chosen apps, for a set time.</li>
+            <li><strong>Locks with a guardian:</strong> keep lists from being loosened until a set time. A friend or parent holds a 6-digit code in any authenticator app, and the emergency exit always works without them.</li>
+            <li><strong>Exam mode:</strong> lock distractions until a date, optionally uninstall apps, and reinstall them from the Exam Vault afterwards.</li>
+            <li><strong>Tamper guard:</strong> during a protected lock, FocusGuard's own uninstall, App info and Accessibility pages are covered. Nothing else is touched.</li>
+            <li><strong>Held notifications (optional):</strong> notifications from blocked apps wait until the block ends. They are never deleted.</li>
+            <li><strong>Red Panda theme:</strong> dark and light, with optional wallpaper colors.</li>
+            <li><strong>Insights and diagnostics:</strong> screen time, opens and blocks counted on the phone, and a report to share that holds no secrets or personal data.</li>
+          </ul>
+          <h3>Notes</h3>
+          <ul>
+            <li>Requires Android 8.0 or later.</li>
+            <li>Licensed under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>.</li>
+          </ul>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/FocusGuard-v1.0.0.apk">FocusGuard-v1.0.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+        </article>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <a class="brand footer-brand" href="./"><img src="img/mark.png" width="26" height="26" alt=""><span>FocusGuard</span></a>
+          <nav class="footer-links" aria-label="Footer">
+            <a href="start.html">Get started</a>
+            <a href="guide.html">Guide</a>
+            <a href="faq.html">FAQ</a>
+            <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+            <a href="compare.html">Compare</a>
+            <a href="network.html">Network calls</a>
+            <a href="changelog.html">Changelog</a>
+            <a href="support.html">Support</a>
+            <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">Source</a>
+            <a href="https://github.com/nandhu-44/FocusGuard/security/policy" target="_blank" rel="noopener noreferrer">Security</a>
+          </nav>
+        </div>
+        <p class="footer-note">FocusGuard is source-available under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>, free for personal and other noncommercial use.</p>
+      </div>
+    </footer>
+  </body>
+</html>

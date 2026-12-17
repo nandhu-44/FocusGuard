@@ -21,6 +21,7 @@
     <meta property="og:image:height" content="640">
     <meta property="og:image:alt" content="FocusGuard's red panda icon next to the app's Today and block screens">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="preload" href="fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
     <script src="site.js"></script>
   </head>
@@ -53,11 +54,12 @@
             <li>100% on-device</li>
             <li>Source-available</li>
           </ul>
-          <div class="cta">
+          <div class="cta" data-pin-after>
             <a class="btn btn-primary" href="https://github.com/nandhu-44/FocusGuard/releases/latest" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>Download for Android</a>
             <a class="btn" href="start.html">Get started</a>
           </div>
           <p class="note"><span class="version">v1.1.0</span> · Free for personal use · Android 8.0 or later</p>
+          <p class="stats" hidden><strong class="stat-downloads">0</strong> downloads · <strong class="stat-stars">0</strong> GitHub stars</p>
         </div>
         <div class="hero-art">
           <div class="hero-shot">
@@ -143,7 +145,7 @@
             <h2 id="android">Built for Android</h2>
             <p>FocusGuard is made for Android alone, natively in Kotlin. Working directly with Android's accessibility, usage access and VPN services lets it enforce blocks at the system level, across every app and browser.</p>
             <p>It also keeps the app small and quick: about a 2 MB download, with no cross-platform layer, no web views and nothing running on a server. It wakes only when something happens, like switching apps, a website lookup or a rule changing, and otherwise stays out of your way.</p>
-            <p>If there's enough interest, FocusGuard may come to Windows, macOS and iOS too.</p>
+            <p>If enough people ask, FocusGuard may come to Windows and macOS too.</p>
           </div>
           <img class="mascot" src="img/mascot_blocked.webp" width="512" height="512" loading="lazy" alt="">
         </div>
@@ -160,6 +162,7 @@
             <li>The app blocker only sees which app opens, never what's on your screen.</li>
             <li>The source is open to read, so anyone can check exactly what FocusGuard does.</li>
           </ul>
+          <p><a href="network.html">See every network call FocusGuard makes</a> · <a href="compare.html">How FocusGuard compares</a></p>
         </div>
       </section>
 
@@ -173,6 +176,7 @@
           </div>
         </div>
       </section>
+      <a class="btn btn-primary pin-download" tabindex="-1" href="https://github.com/nandhu-44/FocusGuard/releases/latest" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11" /><path d="m7 10 5 5 5-5" /><path d="M5 20h14" /></svg>Download</a>
     </main>
 
     <footer class="site-footer">
@@ -184,7 +188,10 @@
             <a href="guide.html">Guide</a>
             <a href="faq.html">FAQ</a>
             <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-            <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a href="compare.html">Compare</a>
+            <a href="network.html">Network calls</a>
+            <a href="changelog.html">Changelog</a>
+            <a href="support.html">Support</a>
             <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">Source</a>
             <a href="https://github.com/nandhu-44/FocusGuard/security/policy" target="_blank" rel="noopener noreferrer">Security</a>
           </nav>

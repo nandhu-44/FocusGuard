@@ -167,7 +167,19 @@
           <details class="drawer" id="platforms">
             <summary>Is there a version for iPhone, Windows or Mac?</summary>
             <div class="body">
-              <p>FocusGuard is built natively for Android, which is what lets it block apps and sites at the system level. Windows, macOS and iOS versions may follow if there's enough interest.</p>
+              <p>FocusGuard is built natively for Android, which is what lets it block apps and sites at the system level. An iPhone version isn't planned, because iOS doesn't let apps block other apps and sites this way. Windows and macOS versions may follow if enough people ask.</p>
+            </div>
+          </details>
+          <details class="drawer" id="official">
+            <summary>How do I know my copy is official?</summary>
+            <div class="body">
+              <p>Open <span class="path">Settings → About</span>. It says "Official build" when FocusGuard is signed with the same certificate as every GitHub release, and "Unofficial build" otherwise, for example when you built it yourself. Get FocusGuard only from <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a> or this website, and <a href="start.html#verify">verify a download</a> if you like.</p>
+            </div>
+          </details>
+          <details class="drawer" id="organizations">
+            <summary>Can a school, coaching centre or company use FocusGuard?</summary>
+            <div class="body">
+              <p>Schools, colleges, charities and government bodies can use it free under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial license</a>. Businesses, including coaching centres, companies and device sellers, need a commercial license. See <a href="support.html#business">Schools, organizations and businesses</a> for how to get one, or help setting FocusGuard up for a group.</p>
             </div>
           </details>
           <details class="drawer" id="report">
@@ -176,6 +188,18 @@
               <p>Open an issue with the <a href="https://github.com/nandhu-44/FocusGuard/issues/new?template=bug_report.yml" target="_blank" rel="noopener noreferrer">bug report form</a>, and include the report from <span class="path">Settings → Diagnostics</span>. For security problems, please use <a href="https://github.com/nandhu-44/FocusGuard/security/advisories/new" target="_blank" rel="noopener noreferrer">private vulnerability reporting</a> instead.</p>
             </div>
           </details>
+        </section>
+
+        <section class="faq-group measure" aria-labelledby="not-yet">
+          <h2 id="not-yet">Where FocusGuard isn't there yet</h2>
+          <p>Honest limits, so you know before you install.</p>
+          <ul class="checks">
+            <li><strong>Android only.</strong> There's no iPhone version.</li>
+            <li><strong>Installed from a file.</strong> FocusGuard isn't on Google Play yet, so Android 13 and later ask for one extra "Allow restricted settings" step during setup.</li>
+            <li><strong>One VPN at a time.</strong> Website blocking runs as a VPN on your phone, so it can't run alongside another VPN app.</li>
+            <li><strong>Payment-app friendly blocking is a little slower.</strong> It checks the app in front about once a second, so a blocked app can show for a moment, and it can't guard FocusGuard's own settings pages during a lock.</li>
+            <li><strong>Encrypted DNS needs port 853.</strong> Some networks block it. When that happens, websites won't load until you switch Custom DNS back to Standard or to your network's DNS.</li>
+          </ul>
         </section>
       </div>
 
@@ -198,7 +222,10 @@
             <a href="guide.html">Guide</a>
             <a href="faq.html">FAQ</a>
             <a href="https://github.com/nandhu-44/FocusGuard/releases" target="_blank" rel="noopener noreferrer">Releases</a>
-            <a href="https://github.com/nandhu-44/FocusGuard/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a href="compare.html">Compare</a>
+            <a href="network.html">Network calls</a>
+            <a href="changelog.html">Changelog</a>
+            <a href="support.html">Support</a>
             <a href="https://github.com/nandhu-44/FocusGuard" target="_blank" rel="noopener noreferrer">Source</a>
             <a href="https://github.com/nandhu-44/FocusGuard/security/policy" target="_blank" rel="noopener noreferrer">Security</a>
           </nav>
