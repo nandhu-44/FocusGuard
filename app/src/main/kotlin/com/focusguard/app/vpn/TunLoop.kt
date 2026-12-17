@@ -20,8 +20,15 @@ import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.util.concurrent.ConcurrentLinkedQueue
 
-data class UpstreamNetwork(val network: Network?, val servers: List<InetAddress>, val validated: Boolean, val forced: Boolean = false) {
+data class UpstreamNetwork(
+    val network: Network?,
+    val servers: List<InetAddress>,
+    val validated: Boolean,
+    val forced: Boolean = false,
+    val dot: DotTarget? = null,
+) {
     fun serversFor(resolver: InetAddress?): List<InetAddress> = Upstreams.forQuery(resolver, servers, forced)
 
     companion object {
@@ -35,6 +42,7 @@ class TunLoop(
     private val upstream: () -> UpstreamNetwork,
     private val protect: (DatagramSocket) -> Boolean,
     private val onNoServers: () -> Unit = {},
+    private val newDot: ((deliver: (QueryContext, ByteArray?) -> Unit) -> DotClient)? = null,
     private val onFatal: (Throwable) -> Unit,
 ) : Runnable {
     private class Pending(
@@ -48,18 +56,39 @@ class TunLoop(
 
     private val wake: Array<FileDescriptor> = Os.pipe()
     private val pending = ArrayList<Pending>()
+    private val dotReplies = ConcurrentLinkedQueue<Pair<QueryContext, ByteArray?>>()
+    private var dot: DotClient? = null
     private var packetFailures = 0
 
     @Volatile private var running = true
 
     fun stop() {
         running = false
+        wakeUp()
+    }
+
+    private fun wakeUp() {
         try {
             Os.write(wake[1], byteArrayOf(1), 0, 1)
         } catch (e: ErrnoException) {
             return
         } catch (e: IOException) {
             return
+        }
+    }
+
+    private fun deliverDot(context: QueryContext, reply: ByteArray?) {
+        if (!running) return
+        dotReplies.add(context to reply)
+        wakeUp()
+    }
+
+    private fun drainDot() {
+        var next = dotReplies.poll()
+        while (next != null) {
+            val (context, reply) = next
+            write(reply?.let { engine.onUpstreamReply(context, it, it.size) } ?: engine.onUpstreamFailed(context))
+            next = dotReplies.poll()
         }
     }
 
@@ -75,6 +104,7 @@ class TunLoop(
                 if (!poll(fds, timeoutMs(polled))) continue
                 if (!running) break
                 if (fds[1].revents.toInt() != 0) drainWake(buffer)
+                drainDot()
                 val tunnelEvents = fds[0].revents.toInt()
                 if (Poll.broken(tunnelEvents)) throw IOException("tunnel closed")
                 polled.forEachIndexed { i, p ->
@@ -96,6 +126,8 @@ class TunLoop(
         } finally {
             pending.forEach(::close)
             pending.clear()
+            dot?.close()
+            dot = null
         }
     }
 
@@ -158,6 +190,13 @@ class TunLoop(
 
     private fun forward(context: QueryContext) {
         val network = upstream()
+        val target = network.dot
+        val factory = newDot
+        if (target != null && factory != null) {
+            val client = dot ?: factory(::deliverDot).also { dot = it }
+            if (!client.submit(context, target)) write(engine.onUpstreamFailed(context))
+            return
+        }
         val servers = network.serversFor(context.upstream)
         if (servers.isEmpty() || pending.size >= Tunnel.MAX_PENDING) {
             if (servers.isEmpty()) onNoServers()

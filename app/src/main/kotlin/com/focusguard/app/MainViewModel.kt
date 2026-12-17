@@ -33,6 +33,7 @@ import com.focusguard.core.lock.ChangeClassifier
 import com.focusguard.core.lock.LockMachine
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
+import com.focusguard.core.model.CustomDns
 import com.focusguard.core.model.DayUsage
 import com.focusguard.core.model.FocusPrefs
 import com.focusguard.core.model.FocusSession
@@ -295,10 +296,12 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setStrictDns(enabled: Boolean) = update { it.copy(strictDns = enabled) }
 
-    fun setCustomDns(servers: List<String>, onDone: () -> Unit = {}) =
+    fun setCustomDns(dns: CustomDns, onDone: () -> Unit = {}) =
         guarded("Change your custom DNS?", onDone) {
-            it.copy(customDns = it.customDns.copy(servers = servers), webBlocking = it.webBlocking || servers.isNotEmpty(), dnsNotice = false)
+            it.copy(customDns = dns, webBlocking = it.webBlocking || dns.isSet, dnsNotice = false)
         }
+
+    fun setCustomDns(servers: List<String>, onDone: () -> Unit = {}) = setCustomDns(CustomDns(servers), onDone)
 
     fun dismissDnsNotice() = update { it.copy(dnsNotice = false) }
 

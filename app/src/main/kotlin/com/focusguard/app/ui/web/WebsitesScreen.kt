@@ -36,6 +36,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -58,6 +61,7 @@ import com.focusguard.app.vpn.WebStatus
 import com.focusguard.core.net.BlockedLookup
 import com.focusguard.core.model.CustomDns
 import com.focusguard.core.model.CustomDnsInput
+import com.focusguard.core.model.DotHostInput
 import java.time.Instant
 import java.time.ZoneId
 
@@ -83,7 +87,7 @@ fun WebStatus.listsText(): String = when (activeLists.size) {
 }
 
 fun WebStatus.blockingText(): String = when {
-    customDns == 0 -> listsText()
+    !usesCustomDns -> listsText()
     activeLists.isEmpty() -> "Custom DNS"
     else -> "${listsText()} · Custom DNS"
 }
@@ -144,7 +148,7 @@ fun WebsitesScreen(
     zone: ZoneId = ZoneId.systemDefault(),
     customDns: CustomDns = CustomDns(),
     dnsNotice: Boolean = false,
-    onSetCustomDns: (List<String>) -> Unit = {},
+    onSetCustomDns: (CustomDns) -> Unit = {},
     onDismissDnsNotice: () -> Unit = {},
 ) {
     Scaffold(
@@ -244,13 +248,23 @@ private fun CustomDnsCard(
     custom: CustomDns,
     notice: Boolean,
     status: WebStatus,
-    onSave: (List<String>) -> Unit,
+    onSave: (CustomDns) -> Unit,
     onDismissNotice: () -> Unit,
 ) {
-    var text by rememberSaveable(custom.servers) { mutableStateOf(custom.servers.joinToString(", ")) }
+    var encrypted by rememberSaveable(custom) { mutableStateOf(custom.encrypted) }
+    var host by rememberSaveable(custom) { mutableStateOf(custom.dotHost.orEmpty()) }
+    var text by rememberSaveable(custom) { mutableStateOf(custom.servers.joinToString(", ")) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
+    var hostError by rememberSaveable { mutableStateOf<String?>(null) }
     val parsed = CustomDnsInput.parse(text)
-    val changed = parsed !is CustomDnsInput.Valid || parsed.servers != custom.servers
+    val parsedHost = DotHostInput.parse(host)
+    val draft = when {
+        parsed !is CustomDnsInput.Valid -> null
+        !encrypted -> CustomDns(parsed.servers)
+        parsedHost is DotHostInput.Valid -> CustomDns(parsed.servers, parsedHost.host)
+        else -> null
+    }
+    val changed = draft != custom
     SectionCard(
         title = "Custom DNS",
         subtitle = "Optional. FocusGuard blocks your lists first, then sends every other lookup to the DNS server you choose, " +
@@ -264,19 +278,62 @@ private fun CustomDnsCard(
             )
             TextButton(onClick = onDismissNotice) { Text("Got it") }
         }
+        val modes = listOf(false to "Standard", true to "Encrypted")
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    selected = encrypted == value,
+                    onClick = {
+                        encrypted = value
+                        error = null
+                        hostError = null
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                ) { Text(label) }
+            }
+        }
+        if (encrypted) {
+            OutlinedTextField(
+                value = host,
+                onValueChange = {
+                    host = it
+                    hostError = null
+                },
+                label = { Text("Server name") },
+                placeholder = { Text("dns.example.com") },
+                supportingText = { Text(hostError ?: "DNS-over-TLS on port 853. FocusGuard checks the server's certificate, so nobody on the network can read or change your lookups.") },
+                isError = hostError != null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         OutlinedTextField(
             value = text,
             onValueChange = {
                 text = it
                 error = null
             },
-            label = { Text("Server IP addresses") },
+            label = { Text(if (encrypted) "Server IP addresses (optional)" else "Server IP addresses") },
             placeholder = { Text("192.168.1.2, 2001:db8::53") },
-            supportingText = { Text(error ?: "Up to ${CustomDnsInput.MAX_SERVERS}, separated by commas. Leave it empty to use your network's DNS.") },
+            supportingText = {
+                Text(
+                    error ?: if (encrypted) "Skips looking up the server's name. Leave it empty to look it up on your network."
+                    else "Up to ${CustomDnsInput.MAX_SERVERS}, separated by commas. Leave it empty to use your network's DNS.",
+                )
+            },
             isError = error != null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             modifier = Modifier.fillMaxWidth(),
         )
+        if (status.encryptedDnsFailing && custom.encrypted) {
+            Text(
+                "FocusGuard can't reach ${custom.dotHost} on port 853 from this network, so websites won't load until it connects. " +
+                    "Some networks block encrypted DNS. Switch to Standard or use your network's DNS to get back online.",
+                style = MaterialTheme.typography.bodySmall,
+                color = LocalExtraColors.current.warn,
+            )
+        }
         if (status.locked && custom.isSet) {
             Text("A lock is running, so changing this needs your guardian's code.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -290,17 +347,18 @@ private fun CustomDnsCard(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    when (parsed) {
-                        is CustomDnsInput.Valid -> onSave(parsed.servers)
-                        is CustomDnsInput.Invalid -> error = parsed.message
-                    }
+                    if (parsed is CustomDnsInput.Invalid) error = parsed.message
+                    if (encrypted && parsedHost is DotHostInput.Invalid) hostError = parsedHost.message
+                    draft?.let(onSave)
                 },
                 enabled = changed,
             ) { Text("Save") }
             if (custom.isSet) {
                 OutlinedButton(onClick = {
                     text = ""
-                    onSave(emptyList())
+                    host = ""
+                    encrypted = false
+                    onSave(CustomDns())
                 }) { Text("Use network DNS") }
             }
         }

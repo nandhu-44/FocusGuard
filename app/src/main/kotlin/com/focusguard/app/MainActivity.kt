@@ -29,6 +29,7 @@ import com.focusguard.app.focus.FocusNotifications
 import com.focusguard.app.guard.CaptureJson
 import com.focusguard.app.guard.CaptureState
 import com.focusguard.app.guard.DeviceAdmin
+import com.focusguard.app.system.BuildIdentity
 import com.focusguard.app.system.Health
 import com.focusguard.app.system.attempt
 import com.focusguard.app.ui.AppActions
@@ -122,8 +123,8 @@ class MainActivity : ComponentActivity() {
             onShareDiagnostics = ::shareDiagnostics,
             onHideNotificationsChange = ::setHideNotifications,
             onOpenNotificationAccess = { Health.openNotificationAccess(this) },
-            onSetCustomDns = { servers ->
-                viewModel.setCustomDns(servers) { if (servers.isNotEmpty()) askForWebPermissions() }
+            onSetCustomDns = { dns ->
+                viewModel.setCustomDns(dns) { if (dns.isSet) askForWebPermissions() }
             },
             onDismissDnsNotice = viewModel::dismissDnsNotice,
             onEnableDeviceAdmin = ::enableDeviceAdmin,
@@ -152,7 +153,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        val versionName = BuildConfigInfo.versionName(this)
+        val versionName = "${BuildConfigInfo.versionName(this)} · ${BuildIdentity.read(this).label}"
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             state?.let { current ->

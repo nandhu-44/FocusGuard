@@ -45,6 +45,16 @@ Pass: every payment app works with FocusGuard installed and blocking.
 6. Turn on Strict mode with a custom server set. Sites still load, and FocusGuard's own lookups are not blocked.
 7. Switch between Wi-Fi and mobile data a few times. The internet never stays broken for more than a few seconds.
 
+### Encrypted DNS (DNS-over-TLS)
+
+1. Choose **Encrypted**, enter a DNS-over-TLS server name you trust, leave the IP field empty, save and browse. Sites load, and blocked sites stay blocked.
+2. Enter an IP address in the server name field. FocusGuard says the name goes there and the addresses go in the field below.
+3. Add the server's IP addresses too, save, and browse again. Sites still load.
+4. Turn on Strict mode. Sites still load, so FocusGuard's own encrypted connection and its lookup of the server name are never blocked.
+5. Join a network that blocks port 853, or enter a name with no DNS-over-TLS server behind it. Websites says FocusGuard can't reach the server and that websites won't load until it connects. Switch to Standard or tap Use network DNS, and browsing comes back.
+6. Join a Wi-Fi network with a sign-in page. The sign-in page still opens.
+7. Leave the phone idle for a minute, then check Settings, Diagnostics. It says encrypted DNS is on, and the server name is not in the report.
+
 ## 5. Today, Blocks and Focus
 
 1. Today shows small chips for what's on. Tap one to open its settings. Tap What's on for the full list. Start Focus and Exam mode are visible without scrolling on a small phone.
@@ -62,3 +72,14 @@ Pass: every payment app works with FocusGuard installed and blocking.
 ## 7. Accessibility mode still works
 
 Repeat section 2, steps 1 to 3, with **Instant, uses Accessibility**. Then start a protected lock and check FocusGuard Protection guards its uninstall prompt, App info and Accessibility page, and turns itself off when the lock ends.
+
+## 8. Official build
+
+Settings, About shows "Official build" on an APK from GitHub Releases, and "Unofficial build" on one you built yourself or got anywhere else. The Diagnostics report starts with the same words.
+
+## Tested phones
+
+Add a row after each real-phone run of sections 1, 2 and 4. Note anything that needed an extra setting.
+
+| FocusGuard | Phone | Android | Engine | Result | Notes |
+|---|---|---|---|---|---|

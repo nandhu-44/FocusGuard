@@ -123,7 +123,7 @@ class WebsitesFlowTest {
     }
 
     @Test fun customDnsIsTypedCheckedAndSaved() {
-        var saved: List<String>? = null
+        var saved: CustomDns? = null
         var custom by mutableStateOf(CustomDns())
         compose.setContent {
             FocusGuardTheme {
@@ -141,12 +141,42 @@ class WebsitesFlowTest {
         compose.onNodeWithText("not its name", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Server IP addresses").performTextReplacement("192.168.1.2, 2001:DB8::53")
         compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
-        assertEquals(listOf("192.168.1.2", "2001:db8::53"), saved)
-        custom = CustomDns(saved!!)
+        assertEquals(CustomDns(listOf("192.168.1.2", "2001:db8::53")), saved)
+        custom = saved!!
         compose.onNodeWithText("Distractions · Custom DNS").assertIsDisplayed()
         compose.onNodeWithText("go to your Custom DNS instead", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNode(hasText("Use network DNS") and hasClickAction()).performScrollTo().performClick()
-        assertEquals(emptyList(), saved)
+        assertEquals(CustomDns(), saved)
+    }
+
+    @Test fun encryptedDnsTakesAServerNameAndOptionalAddresses() {
+        var saved: CustomDns? = null
+        var custom by mutableStateOf(CustomDns())
+        var status by mutableStateOf(WebStatus(WebState.ON, activeLists = listOf("Distractions")))
+        compose.setContent {
+            FocusGuardTheme {
+                WebsitesScreen(
+                    status, webBlocking = true, strictDns = false, recent = emptyList(),
+                    is24h = true, onBack = {}, onAction = {}, onSetWebBlocking = {}, onSetStrictDns = {}, onClearRecent = {},
+                    now = 0, zone = ZoneId.of("UTC"), customDns = custom, onSetCustomDns = { saved = it },
+                )
+            }
+        }
+        compose.onNode(hasText("Encrypted") and hasClickAction()).performScrollTo().performClick()
+        compose.onNodeWithText("Server name").performScrollTo().performTextInput("192.168.1.2")
+        compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(null, saved)
+        compose.onNodeWithText("field below", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Server name").performTextReplacement("tls://DNS.Example.com")
+        compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(CustomDns(dotHost = "dns.example.com"), saved)
+        custom = saved!!
+        status = status.copy(encryptedDns = true, encryptedDnsFailing = true)
+        compose.onNodeWithText("Distractions · Custom DNS").assertIsDisplayed()
+        compose.onNodeWithText("can't reach dns.example.com on port 853", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Server IP addresses (optional)").performScrollTo().performTextInput("10.0.0.53")
+        compose.onNode(hasText("Save") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(CustomDns(listOf("10.0.0.53"), "dns.example.com"), saved)
     }
 
     @Test fun customDnsAloneReadsAsCustomDns() {

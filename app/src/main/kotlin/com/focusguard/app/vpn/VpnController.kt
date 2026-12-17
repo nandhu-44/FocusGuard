@@ -54,6 +54,7 @@ class VpnController(
     private var scheduledEdge: Long? = null
     private var privateDnsHost: String? = null
     private var captive = false
+    private var dotFailing = false
 
     fun start() {
         scope.launch(Dispatchers.Main) { domain.collect { sync() } }
@@ -84,7 +85,8 @@ class VpnController(
         val run = wantFilter || keepAlwaysOn
         val strict = wantFilter && (c.strictDns || domainState.lockStrict)
         val servers = if (filtering) c.customDns.servers else emptyList()
-        _desired.value = if (run) Desired.Run(TunnelSpec(strict = strict, custom = servers)) else Desired.Stop
+        val dotHost = if (filtering) c.customDns.dotHost else null
+        _desired.value = if (run) Desired.Run(TunnelSpec(strict = strict, custom = servers, dotHost = dotHost)) else Desired.Stop
         if (run && !serviceAlive) startService()
         val state = when {
             !hasRules && !custom -> WebState.NO_RULES
@@ -109,12 +111,20 @@ class VpnController(
             consented = consent,
             customDns = c.customDns.servers.size,
             captive = captive,
+            encryptedDns = c.customDns.encrypted,
+            encryptedDnsFailing = c.customDns.encrypted && dotFailing,
         )
     }
 
     fun onCaptive(value: Boolean) {
         if (captive == value) return
         captive = value
+        sync()
+    }
+
+    fun onEncryptedDns(reachable: Boolean) {
+        if (dotFailing == !reachable) return
+        dotFailing = !reachable
         sync()
     }
 
@@ -134,6 +144,7 @@ class VpnController(
         serviceAlive = false
         tunnelUp = false
         alwaysOn = false
+        dotFailing = false
         sync()
     }
 

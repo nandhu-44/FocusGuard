@@ -15,11 +15,15 @@ data class WebStatus(
     val consented: Boolean = false,
     val customDns: Int = 0,
     val captive: Boolean = false,
+    val encryptedDns: Boolean = false,
+    val encryptedDnsFailing: Boolean = false,
 ) {
     val needsAction: Boolean get() = state in setOf(WebState.FAILED, WebState.PRIVATE_DNS, WebState.NEEDS_PERMISSION)
+
+    val usesCustomDns: Boolean get() = customDns > 0 || encryptedDns
 }
 
-data class TunnelSpec(val strict: Boolean, val custom: List<String> = emptyList())
+data class TunnelSpec(val strict: Boolean, val custom: List<String> = emptyList(), val dotHost: String? = null)
 
 sealed interface Desired {
     data object Loading : Desired

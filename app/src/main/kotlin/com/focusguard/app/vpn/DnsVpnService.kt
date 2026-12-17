@@ -4,6 +4,7 @@ import com.focusguard.app.system.attempt
 import android.os.SystemClock
 import com.focusguard.core.net.EmptyUpstreamGuard
 import com.focusguard.core.net.IpLiteral
+import com.focusguard.core.net.QueryContext
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -45,6 +46,7 @@ class DnsVpnService : VpnService() {
     private var thread: Thread? = null
     private var tunnelStrict: Boolean? = null
     private var custom: List<InetAddress> = emptyList()
+    private var dotHost: String? = null
     private var captive = false
     private val emptyGuard = EmptyUpstreamGuard()
     private var linkServers: List<InetAddress>? = null
@@ -104,7 +106,7 @@ class DnsVpnService : VpnService() {
             }
             is Desired.Run -> desired.spec
         }
-        useCustom(spec.custom.mapNotNull(IpLiteral::parse))
+        useCustom(spec.custom.mapNotNull(IpLiteral::parse), spec.dotHost)
         if (tunnel != null && tunnelStrict == spec.strict) return
         teardown()
         when (establish(spec)) {
@@ -161,7 +163,9 @@ class DnsVpnService : VpnService() {
             controller::recordBlocked,
         )
         val tunLoop = try {
-            TunLoop(descriptor, engine, upstream::get, ::protect, onNoServers = ::recheckUpstream) { main.post { if (tunnel === descriptor) controller.onFailed() } }
+            TunLoop(descriptor, engine, upstream::get, ::protect, onNoServers = ::recheckUpstream, newDot = ::newDotClient) {
+                main.post { if (tunnel === descriptor) controller.onFailed() }
+            }
         } catch (e: ErrnoException) {
             close(descriptor)
             return Outcome.FAILED
@@ -261,9 +265,11 @@ class DnsVpnService : VpnService() {
         }
     }
 
-    internal fun useCustom(next: List<InetAddress>) {
-        if (next == custom) return
+    internal fun useCustom(next: List<InetAddress>, host: String? = null) {
+        if (next == custom && host == dotHost) return
         custom = next
+        dotHost = host
+        if (host == null) controller.onEncryptedDns(reachable = true)
         val current = upstream.get()
         current.network?.let { upstream.set(upstreamFor(it, current.validated)) }
     }
@@ -277,8 +283,21 @@ class DnsVpnService : VpnService() {
         }
     }
 
-    private fun upstreamFor(network: Network, validated: Boolean) =
-        UpstreamNetwork(network, Upstreams.choose(custom, linkServers, captive), validated, forced = Upstreams.forced(custom, captive))
+    private fun upstreamFor(network: Network, validated: Boolean): UpstreamNetwork {
+        val host = dotHost
+        if (host != null && !captive) {
+            val addresses = if (custom.isEmpty()) emptyList() else Upstreams.choose(custom, linkServers)
+            return UpstreamNetwork(network, emptyList(), validated, forced = true, dot = DotTarget(host, addresses, network))
+        }
+        return UpstreamNetwork(network, Upstreams.choose(custom, linkServers, captive), validated, forced = Upstreams.forced(custom, captive))
+    }
+
+    private fun newDotClient(deliver: (QueryContext, ByteArray?) -> Unit): DotClient =
+        DotClient(
+            protect = { socket -> protect(socket) },
+            deliver = deliver,
+            onReachable = { ok -> main.post { controller.onEncryptedDns(ok) } },
+        )
 
     private fun refresh(
         connectivity: ConnectivityManager,

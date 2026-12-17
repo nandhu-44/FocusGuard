@@ -20,13 +20,13 @@ cd FocusGuard
 ./gradlew :app:assembleDebug
 ```
 
-Install it with `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Apps installed by adb skip Android's "Restricted settings" step for accessibility services.
+Install it with `adb install -r app/build/outputs/apk/debug/app-debug.apk`. Apps installed by adb skip Android's "Restricted settings" step for Accessibility, Usage access and "Display over other apps".
 
 ## Project layout
 
 ```
 core/      pure Kotlin, no Android: schedules, policy, limits, service catalog, DNS codecs and engine, locks, exams
-app/       Android: Compose UI, storage, accessibility blocker, block and guard screens, DNS VPN, notification listener
+app/       Android: Compose UI, storage, both app blockers (Accessibility and Usage access), block and guard screens, DNS VPN with encrypted DNS, notification listener, Quick Settings tile
 docs/      brand art and README screenshots
 scripts/   release build checks
 ```
@@ -38,9 +38,9 @@ Every decision (is this app blocked, is this domain blocked, when does the next 
 These keep FocusGuard trustworthy and light. Changes that break them are unlikely to be merged, so please open an issue first if you think one should change.
 
 - **Never softlock the phone.** With no lock running, FocusGuard never acts on Settings, installers or other apps' system screens, and it uninstalls like any app. Phone, messages, camera, keyboards and Settings are never blocked. Every lock ends on time and has an emergency exit.
-- **Lightweight.** The accessibility service listens to window changes only. No polling, no periodic jobs, no wakelocks: one timer at the next rule change. The DNS filter carries DNS only and sleeps in `poll()` between lookups.
-- **Nothing leaves the phone.** No servers, no analytics, no accounts. The only network use is forwarding allowed DNS lookups to the network's DNS server, or to the family filter you chose.
-- **No Device Owner, overlays or lock-screen windows.** The optional uninstall shield is a device admin with no policies, so it can't lock, wipe or change anything, and it switches itself off when a protected lock ends.
+- **Lightweight.** The Accessibility blocker listens to window changes only. The Usage access blocker checks the app in front once a second, and only while the screen is on and unlocked. Nothing else polls, there are no periodic jobs and no wakelocks: one timer at the next rule change. The DNS filter carries DNS only and sleeps in `poll()` between lookups, and an encrypted DNS connection closes once lookups stop.
+- **Nothing leaves the phone.** No servers, no analytics, no accounts. The only network use is forwarding allowed DNS lookups to the network's DNS server, or to the Custom DNS server you set, plain or encrypted with DNS-over-TLS.
+- **No Device Owner, drawn overlays or lock-screen windows.** "Display over other apps" is only used so the Usage access blocker can open FocusGuard's own block screen; nothing is ever drawn over another app. The optional uninstall shield is a device admin with no policies, so it can't lock, wipe or change anything, and it switches itself off when a protected lock ends.
 - **Ask before adding a permission or a dependency.**
 
 ## Code style

@@ -140,6 +140,19 @@ class VpnControllerTest {
 
     private val servers = listOf("192.0.2.10", "2001:db8::10")
 
+    @Test fun encryptedDnsAloneRunsTheTunnelAndReportsWhenItCantConnect() {
+        load(Config(customDns = CustomDns(dotHost = "dns.example.com")))
+        val run = controller.desired.value as Desired.Run
+        assertEquals("dns.example.com", run.spec.dotHost)
+        assertTrue(controller.status.value.encryptedDns)
+        assertTrue(controller.status.value.usesCustomDns)
+        assertFalse(controller.status.value.encryptedDnsFailing)
+        controller.onEncryptedDns(reachable = false)
+        assertTrue(controller.status.value.encryptedDnsFailing)
+        controller.onEncryptedDns(reachable = true)
+        assertFalse(controller.status.value.encryptedDnsFailing)
+    }
+
     @Test fun aWiFiSignInPageIsReportedAndClears() {
         load(Config(customDns = CustomDns(servers)))
         controller.onCaptive(true)

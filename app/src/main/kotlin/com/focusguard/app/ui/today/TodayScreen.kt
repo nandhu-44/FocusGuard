@@ -105,7 +105,7 @@ fun TodayUi.turnedOn(): List<TurnedOn> = buildList {
     if (web.state in setOf(WebState.ON, WebState.STARTING, WebState.WAITING)) {
         val parts = listOfNotNull(
             if (web.state == WebState.WAITING) "Waits for your schedule" else "Blocks sites in every browser and app",
-            "Custom DNS".takeIf { web.customDns > 0 },
+            "Custom DNS".takeIf { web.usesCustomDns },
             "Strict mode".takeIf { web.strict },
         )
         add(TurnedOn("Website blocking", parts.joinToString(" · "), Icons.Outlined.Language, TurnedOnTarget.WEBSITES, "Websites"))

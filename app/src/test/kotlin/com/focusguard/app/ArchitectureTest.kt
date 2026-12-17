@@ -148,7 +148,9 @@ class ArchitectureTest {
         }
         assertTrue(service.contains("addRoute(Tunnel.DNS4, 32)") && service.contains("addRoute(Tunnel.DNS6, 128)"))
         assertTrue(service.contains("addDisallowedApplication(packageName)"))
-        assertTrue(sources.none { it.readText().contains("java.net.Socket(") || it.readText().contains("HttpURLConnection") })
+        assertTrue(sources.none { it.readText().contains("HttpURLConnection") })
+        val tcp = Regex("(?<![A-Za-z.])Socket\\(\\)|java\\.net\\.Socket\\(")
+        assertEquals(listOf("DotClient.kt"), sources.filter { tcp.containsMatchIn(it.readText()) }.map { it.name }, "only encrypted DNS opens TCP connections")
     }
 
     @Test fun noDnsProvidersAreBuiltIn() {
@@ -168,6 +170,11 @@ class ArchitectureTest {
         val sockets = Regex("(?<![A-Za-z])DatagramSocket\\(").findAll(loop).count()
         assertTrue(sockets > 0)
         assertEquals(sockets, Regex("protect\\(socket\\)").findAll(loop).count(), "every upstream socket is protected from the tunnel")
+        val dot = sources.single { it.name == "DotClient.kt" }.readText()
+        val tcpSockets = Regex("(?<![A-Za-z.])Socket\\(\\)").findAll(dot).count()
+        assertTrue(tcpSockets > 0)
+        assertEquals(tcpSockets, Regex("protect\\(socket\\)").findAll(dot).count(), "every encrypted DNS connection is protected from the tunnel")
+        assertTrue(dot.contains("getDefaultHostnameVerifier().verify(host"), "encrypted DNS checks the server's certificate name")
         assertTrue(sources.single { it.name == "DnsVpnService.kt" }.readText().contains("addDisallowedApplication(packageName)"))
     }
 

@@ -11,6 +11,7 @@ import com.focusguard.app.vpn.WebStatus
 import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.model.Blocklist
 import com.focusguard.core.model.Config
+import com.focusguard.core.model.CustomDns
 import com.focusguard.core.model.DayUsage
 import com.focusguard.core.model.FocusPrefs
 import com.focusguard.core.model.FocusSession
@@ -141,7 +142,7 @@ class AppActions(
     val onShareDiagnostics: (String) -> Unit = {},
     val onHideNotificationsChange: (Boolean) -> Unit = {},
     val onOpenNotificationAccess: () -> Unit = {},
-    val onSetCustomDns: (List<String>) -> Unit = {},
+    val onSetCustomDns: (CustomDns) -> Unit = {},
     val onDismissDnsNotice: () -> Unit = {},
     val onEnableDeviceAdmin: () -> Unit = {},
     val onDisableDeviceAdmin: () -> Unit = {},

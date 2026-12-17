@@ -2,6 +2,18 @@
 
 All notable changes to FocusGuard. Each version has a [GitHub release](https://github.com/nandhu-44/FocusGuard/releases) with a signed APK.
 
+## v1.5.1: Encrypted Custom DNS
+
+_Released 2026-12-17_
+
+#### Changes
+- **Encrypted DNS:** Custom DNS can now use DNS-over-TLS. Choose Encrypted, enter the server's name, and FocusGuard sends every lookup you haven't blocked over an encrypted connection on port 853, after checking the server's certificate. You can add its IP addresses too, so the name never has to be looked up. Blocking still happens on your phone first, and Wi-Fi sign-in pages still use the network's DNS until you're signed in.
+- **Official build check:** Settings, About and the Diagnostics report say whether this copy of FocusGuard is an official build, signed with the same certificate as every GitHub release.
+
+#### Improvements
+- **Clear warnings:** if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online.
+- **Docs:** the contributing guide describes both ways of blocking apps and Custom DNS, and the license notice carries PolyForm's required notice line.
+
 ## v1.5.0: Works with payment apps
 
 _Released 2026-12-16_

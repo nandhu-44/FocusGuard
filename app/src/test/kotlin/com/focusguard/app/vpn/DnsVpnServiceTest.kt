@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -47,6 +48,24 @@ class DnsVpnServiceTest {
         assertEquals(custom, service.currentUpstream.servers)
         assertEquals(network, service.currentUpstream.network)
         service.useCustom(emptyList())
+        assertEquals(listOf(resolver), service.currentUpstream.servers)
+        service.onDestroy()
+    }
+
+    @Test fun encryptedDnsSendsEveryLookupOverTlsUntilItIsTurnedOff() {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val network = assertNotNull(connectivity.activeNetwork)
+        val resolver = InetAddress.getByName("192.0.2.53")
+        shadowOf(connectivity).setLinkProperties(network, LinkProperties().apply { setDnsServers(listOf(resolver)) })
+        val service = Robolectric.buildService(DnsVpnService::class.java).create().get()
+        service.useCustom(emptyList(), "dns.example.com")
+        val named = assertNotNull(service.currentUpstream.dot)
+        assertEquals(DotTarget("dns.example.com", emptyList(), network), named)
+        assertTrue(service.currentUpstream.servers.isEmpty(), "nothing goes out as plain DNS")
+        service.useCustom(custom, "dns.example.com")
+        assertEquals(custom, assertNotNull(service.currentUpstream.dot).addresses)
+        service.useCustom(emptyList(), null)
+        assertNull(service.currentUpstream.dot)
         assertEquals(listOf(resolver), service.currentUpstream.servers)
         service.onDestroy()
     }
