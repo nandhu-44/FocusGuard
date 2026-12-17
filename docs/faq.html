@@ -131,7 +131,21 @@
           <details class="drawer" id="uninstall">
             <summary>How do I uninstall FocusGuard?</summary>
             <div class="body">
-              <p>With no lock running, tap <strong>Uninstall FocusGuard</strong> in its Settings. It turns off the uninstall shield for you if it's on. During a lock, end it first with your guardian's code or the emergency exit, then uninstall.</p>
+              <p>With no lock running, tap <strong>Uninstall FocusGuard</strong> in its Settings. It turns off the uninstall shield for you if it's on. During a lock, end it first with your guardian's code, your recovery code or the emergency exit, then uninstall.</p>
+              <p>If a bug ever stops you from reaching Settings or ending a lock, you can always remove FocusGuard using <a href="#safe-mode">Safe Mode</a>.</p>
+            </div>
+          </details>
+          <details class="drawer" id="safe-mode">
+            <summary>What if something goes wrong and I can't uninstall FocusGuard?</summary>
+            <div class="body">
+              <p>FocusGuard never restricts Safe Mode or factory reset, and its uninstall shield has no wipe, lock-screen or password powers. Booting into Safe Mode pauses all third-party Accessibility services without erasing your data, so you can always recover:</p>
+              <ol>
+                <li><strong>Restart into Safe Mode:</strong> hold the power button until the power menu appears, then press and hold <strong>Power off</strong> (or <strong>Restart</strong> on some phones) and tap <strong>Safe mode</strong>. If that option doesn't show, power the phone completely off, turn it back on, and hold <strong>Volume down</strong> as soon as the phone logo appears until "Safe mode" shows in the corner (on Xiaomi, Redmi or POCO, hold <strong>Volume up</strong> at boot and choose <strong>Safe mode</strong> from the menu).</li>
+                <li><strong>Turn off the uninstall shield (if it's on):</strong> open Android Settings, search for <strong>Device admin apps</strong>, tap <strong>FocusGuard</strong>, and choose <strong>Deactivate</strong>.</li>
+                <li><strong>Uninstall FocusGuard:</strong> uninstall it normally from the home screen or <span class="path">Settings → Apps → FocusGuard</span>.</li>
+                <li><strong>Restart normally</strong> to leave Safe Mode.</li>
+              </ol>
+              <p>There is no separate uninstaller APK on purpose: a one-tap uninstaller would let anyone bypass a running lock in seconds, whereas Safe Mode always lets you recover if anything ever goes wrong.</p>
             </div>
           </details>
         </section>
