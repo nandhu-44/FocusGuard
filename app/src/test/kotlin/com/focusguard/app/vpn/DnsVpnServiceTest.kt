@@ -70,6 +70,18 @@ class DnsVpnServiceTest {
         service.onDestroy()
     }
 
+    @Test fun aNewEncryptedServerStartsWithoutTheOldOnesWarning() {
+        val service = Robolectric.buildService(DnsVpnService::class.java).create().get()
+        val controller = (context.applicationContext as com.focusguard.app.FocusGuardApp).graph.vpnController
+        service.useCustom(emptyList(), "a.example.com")
+        controller.onEncryptedDns(reachable = false)
+        service.useCustom(emptyList(), "b.example.com")
+        controller.onEncryptedDns(reachable = false)
+        service.useCustom(listOf(InetAddress.getByName("192.0.2.10")), "b.example.com")
+        assertFalse(controller.status.value.encryptedDnsFailing, "changing the server clears the warning until the new one is tried")
+        service.onDestroy()
+    }
+
     @Test fun lookupsSentToHardcodedResolversGoToCustomDnsToo() {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         val network = assertNotNull(connectivity.activeNetwork)

@@ -38,7 +38,6 @@ object Tunnel {
     val publicResolvers: Set<InetAddress> by lazy { (PUBLIC_RESOLVERS_V4 + PUBLIC_RESOLVERS_V6).mapTo(LinkedHashSet(), ::literal) }
 
     fun literal(address: String): InetAddress {
-        require(address.isNotEmpty() && address.all { it.isDigit() || it in "abcdefABCDEF:." }) { "not an IP literal: $address" }
-        return InetAddress.getByName(address)
+        return requireNotNull(IpLiteral.parse(address)) { "not an IP literal: $address" }
     }
 }

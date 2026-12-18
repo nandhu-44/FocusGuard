@@ -133,4 +133,32 @@ class ForegroundTrackerTest {
         tracker.accept(emptyList(), now + 1_000L)
         assertTrue(tracker.begin(now + 1_000L) < now + 1_000L)
     }
+
+    private fun leave(at: Long, pkg: String, kind: UsageKind = UsageKind.PAUSED, cls: String? = "$pkg.Main") = UsageSignal(at, pkg, cls, kind)
+
+    @Test fun pausesAndStopsTellWhetherTheLastAppIsStillInFront() {
+        tracker.accept(emptyList(), now)
+        tracker.accept(listOf(resume(now + 100, "com.instagram.android")), now + 200)
+        assertEquals("com.instagram.android", tracker.front)
+        tracker.accept(listOf(leave(now + 300, "com.instagram.android", UsageKind.STOPPED)), now + 400)
+        assertEquals(null, tracker.front)
+        val moves = tracker.accept(listOf(resume(now + 500, "com.instagram.android"), leave(now + 600, "com.instagram.android"), resume(now + 700, "com.focusguard.app")), now + 800)
+        assertEquals(listOf("com.instagram.android", "com.focusguard.app"), moves.map { it.pkg }, "pauses never become transitions")
+        assertEquals("com.focusguard.app", tracker.front)
+        tracker.accept(listOf(leave(now + 900, "com.instagram.android", UsageKind.STOPPED)), now + 1_000)
+        assertEquals("com.focusguard.app", tracker.front, "another app stopping doesn't clear what's in front")
+    }
+
+    @Test fun anotherActivityOfTheSameAppStoppingKeepsItInFront() {
+        tracker.accept(emptyList(), now)
+        tracker.accept(listOf(resume(now + 100, "com.chat", "com.chat.List"), resume(now + 200, "com.chat", "com.chat.Thread"), leave(now + 300, "com.chat", UsageKind.STOPPED, "com.chat.List")), now + 400)
+        assertEquals("com.chat", tracker.front)
+        assertEquals("com.chat.Thread", tracker.frontClass)
+    }
+
+    @Test fun aColdStartSkipsAnAppThatHasAlreadyLeft() {
+        val moves = tracker.accept(listOf(resume(now - 60_000, "com.instagram.android"), leave(now - 30_000, "com.instagram.android")), now)
+        assertTrue(moves.isEmpty())
+        assertEquals(null, tracker.front)
+    }
 }

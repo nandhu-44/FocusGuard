@@ -34,6 +34,7 @@ object Dns {
     private const val FLAG_QR = 0x8000
     private const val FLAG_RD = 0x0100
     private const val FLAG_RA = 0x0080
+    private const val FLAG_TC = 0x0200
     private const val OPCODE_MASK = 0x7800
     private const val MAX_LABEL = 63
     private const val MAX_NAME = 255
@@ -74,6 +75,12 @@ object Dns {
 
     fun failure(query: DnsQuery, rcode: Int = RCODE_SERVFAIL): ByteArray =
         responseHeader(query, rcode, query.questionEnd)
+
+    fun truncated(query: DnsQuery): ByteArray {
+        val out = responseHeader(query, 0, query.questionEnd)
+        out.put16(2, out.u16(2) or FLAG_TC)
+        return out
+    }
 
     fun isReplyTo(query: DnsQuery, reply: ByteArray, length: Int): Boolean {
         if (length < query.questionEnd || length > reply.size) return false

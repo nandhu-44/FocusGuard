@@ -52,6 +52,7 @@
         var gone = !entries[0].isIntersecting && entries[0].boundingClientRect.top < 0;
         pin.classList.toggle("show", gone);
         pin.setAttribute("tabindex", gone ? "0" : "-1");
+        pin.setAttribute("aria-hidden", gone ? "false" : "true");
       }).observe(after);
     }
 

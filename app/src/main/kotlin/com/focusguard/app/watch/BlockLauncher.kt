@@ -41,6 +41,8 @@ class BlockLauncher(private val context: Context, private val ackMs: Long = ACK_
     private var pending: String? = null
     private var pendingToken = 0L
 
+    val waiting: Boolean get() = pending != null && !BlockAcks.wasShown(pendingToken)
+
     fun show(pkg: String, block: Verdict.Block) {
         if (pending == pkg && !BlockAcks.wasShown(pendingToken)) return
         val token = BlockAcks.issue()

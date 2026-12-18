@@ -2,11 +2,13 @@ package com.focusguard.app.watch
 
 import android.Manifest
 import android.app.Application
+import android.app.KeyguardManager
 import android.app.NotificationManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Intent
 import android.os.Looper
+import android.os.PowerManager
 import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import com.focusguard.app.FocusGuardApp
@@ -75,9 +77,30 @@ class UsageEngineTest {
         }
     }
 
-    private fun resumed(pkg: String, at: Long) {
-        val event = ShadowUsageStatsManager.EventBuilder.buildEvent().setPackage(pkg).setTimeStamp(at).setEventType(UsageEvents.Event.ACTIVITY_RESUMED).build()
+    private fun resumed(pkg: String, at: Long) = usageEvent(pkg, at, UsageEvents.Event.ACTIVITY_RESUMED)
+
+    private fun usageEvent(pkg: String?, at: Long, type: Int) {
+        val event = ShadowUsageStatsManager.EventBuilder.buildEvent().setPackage(pkg).setTimeStamp(at).setEventType(type).build()
         shadowOf(app.getSystemService(UsageStatsManager::class.java)).addEvent(event)
+    }
+
+    private fun blockScreens(pkg: String, starts: List<Intent>) = starts.count { it.component?.className == BlockActivity::class.java.name && it.getStringExtra("pkg") == pkg }
+
+    private fun watch(service: AppWatchService, seconds: Int, onEachSecond: () -> Unit = {}) {
+        val worker = shadowOf(service.watcher.looper!!)
+        repeat(seconds) {
+            worker.idleFor(Duration.ofSeconds(1))
+            repeat(5) {
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(10)
+            }
+            onEachSecond()
+        }
+    }
+
+    private fun screenOffAndOn(service: AppWatchService) {
+        app.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
+        idleUntil("polling pauses") { !service.watcher.polling }
     }
 
     private fun startedActivities(): List<Intent> = generateSequence { shadowOf(app).nextStartedActivity }.toList()
@@ -319,6 +342,124 @@ class UsageEngineTest {
             assertFalse(graph.runtime.value?.integrity.orEmpty().any { it.kind == IntegrityKind.ENGINE_CHANGED })
         } finally {
             ui.cancel()
+        }
+    }
+
+    @Test fun unlockingResumesPollingEvenWhileTheKeyguardStillLooksLocked() {
+        useUsageAccess()
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            screenOffAndOn(service)
+            shadowOf(app.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(true)
+            app.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT))
+            idleUntil("polling resumes on unlock") { service.watcher.polling }
+            assertTrue(AppWatchService.polling.value)
+        } finally {
+            service.onDestroy()
+        }
+    }
+
+    @Test fun aScreenOnWithoutAnUnlockBroadcastIsCheckedAgainShortlyAfter() {
+        useUsageAccess()
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            screenOffAndOn(service)
+            val keyguard = shadowOf(app.getSystemService(KeyguardManager::class.java))
+            keyguard.setKeyguardLocked(true)
+            app.sendBroadcast(Intent(Intent.ACTION_SCREEN_ON))
+            shadowOf(Looper.getMainLooper()).idle()
+            assertFalse(service.watcher.polling, "still on the lock screen")
+            keyguard.setKeyguardLocked(false)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(AppWatchService.RECHECK_MS + 100))
+            assertTrue(service.watcher.polling, "a swipe unlock with no unlock broadcast still resumes polling")
+        } finally {
+            service.onDestroy()
+        }
+    }
+
+    @Test fun openingFocusGuardRestartsAPausedWatcher() {
+        useUsageAccess()
+        idleUntil("the watcher is wanted") { graph.watchController.wanted }
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            screenOffAndOn(service)
+            while (shadowOf(app).nextStartedService != null) continue
+            graph.watchController.sync()
+            val resume = generateSequence { shadowOf(app).nextStartedService }.firstOrNull { it.action == AppWatchService.ACTION_RESUME }
+            assertNotNull(resume, "opening FocusGuard asks the watcher to resume")
+            service.onStartCommand(resume, 0, 1)
+            assertTrue(service.watcher.polling)
+        } finally {
+            service.onDestroy()
+        }
+    }
+
+    @Test fun theWatcherPausesItselfIfTheScreenIsOff() {
+        useUsageAccess()
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            assertTrue(service.watcher.polling)
+            shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(false)
+            watch(service, 2)
+            assertFalse(service.watcher.polling, "a missed screen-off broadcast never leaves it polling")
+            assertFalse(AppWatchService.polling.value)
+        } finally {
+            shadowOf(app.getSystemService(PowerManager::class.java)).setIsInteractive(true)
+            service.onDestroy()
+        }
+    }
+
+    @Test fun aBlockedAppStillInFrontIsBlockedAgainIfTheBlockScreenNeverShowed() {
+        useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.stays"))))
+        idleUntil("the policy watches the app") { "com.example.stays" in graph.policyRepository.policy.value.watchedPackages }
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            shadowOf(service.watcher.looper!!).idle()
+            startedActivities()
+            resumed("com.example.stays", System.currentTimeMillis())
+            var starts = emptyList<Intent>()
+            watch(service, 7) { starts = starts + startedActivities() }
+            assertTrue(blockScreens("com.example.stays", starts) >= 2, "a swallowed block screen is shown again while the app stays in front")
+        } finally {
+            service.onDestroy()
+        }
+    }
+
+    @Test fun anAppThatLeftIsNotBlockedAgain() {
+        useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.left"))))
+        idleUntil("the policy watches the app") { "com.example.left" in graph.policyRepository.policy.value.watchedPackages }
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            shadowOf(service.watcher.looper!!).idle()
+            startedActivities()
+            val at = System.currentTimeMillis()
+            resumed("com.example.left", at)
+            usageEvent("com.example.left", at + 1, UsageEvents.Event.ACTIVITY_PAUSED)
+            usageEvent("com.example.left", at + 2, 23)
+            var starts = emptyList<Intent>()
+            watch(service, 7) { starts = starts + startedActivities() }
+            assertEquals(1, blockScreens("com.example.left", starts), "once it's paused and stopped, it's no longer in front")
+        } finally {
+            service.onDestroy()
+        }
+    }
+
+    @Test fun anEventWithNoPackageNeverStopsTheWatcher() {
+        useUsageAccess(listOf(Blocklist("d", "Distractions", apps = setOf("com.example.after"))))
+        idleUntil("the policy watches the app") { "com.example.after" in graph.policyRepository.policy.value.watchedPackages }
+        val service = Robolectric.buildService(AppWatchService::class.java).create().get()
+        try {
+            shadowOf(service.watcher.looper!!).idle()
+            startedActivities()
+            val at = System.currentTimeMillis()
+            usageEvent(null, at, UsageEvents.Event.ACTIVITY_RESUMED)
+            resumed("com.example.after", at + 1)
+            var starts = emptyList<Intent>()
+            watch(service, 3) { starts = starts + startedActivities() }
+            assertTrue(service.watcher.polling)
+            assertEquals(1, blockScreens("com.example.after", starts))
+        } finally {
+            service.onDestroy()
         }
     }
 }

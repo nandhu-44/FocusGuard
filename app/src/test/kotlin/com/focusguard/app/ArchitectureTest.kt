@@ -114,7 +114,8 @@ class ArchitectureTest {
         assertTrue(interval >= 500, "the watcher checks at most twice a second")
         assertFalse(Regex("while\\s*\\(\\s*true|Thread\\.sleep|scheduleAtFixedRate|Timer\\(\\)").containsMatchIn(watcher))
         val service = sources.single { it.name == "AppWatchService.kt" }.readText()
-        assertTrue(service.contains("onScreenOff = { watcher.pause() }"), "polling stops when the screen turns off")
+        assertTrue(service.contains("onScreenOff = ::screenOff") && Regex("fun screenOff\\(\\)[^}]*watcher\\.pause\\(\\)").containsMatchIn(service), "polling stops when the screen turns off")
+        assertTrue(watcher.contains("if (!interactive())"), "the watcher stops itself if it ever runs with the screen off")
         assertTrue(service.contains("isInteractive") && service.contains("isKeyguardLocked"), "polling starts only while the screen is on and unlocked")
     }
 
@@ -149,8 +150,16 @@ class ArchitectureTest {
         assertTrue(service.contains("addRoute(Tunnel.DNS4, 32)") && service.contains("addRoute(Tunnel.DNS6, 128)"))
         assertTrue(service.contains("addDisallowedApplication(packageName)"))
         assertTrue(sources.none { it.readText().contains("HttpURLConnection") })
-        val tcp = Regex("(?<![A-Za-z.])Socket\\(\\)|java\\.net\\.Socket\\(")
-        assertEquals(listOf("DotClient.kt"), sources.filter { tcp.containsMatchIn(it.readText()) }.map { it.name }, "only encrypted DNS opens TCP connections")
+        val core = File("../core/src/main/kotlin").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        val all = sources + core
+        fun only(pattern: String, allowed: List<String>, why: String) {
+            val regex = Regex(pattern)
+            assertEquals(allowed, all.filter { regex.containsMatchIn(it.readText()) }.map { it.name }.sorted(), why)
+        }
+        only("(?<![A-Za-z])Socket\\(|SSLSocketFactory|(?<![A-Za-z])SocketFactory|SocketChannel", listOf("DotClient.kt"), "only encrypted DNS opens TCP connections")
+        only("(?<![A-Za-z])DatagramSocket\\(|DatagramChannel", listOf("TunLoop.kt"), "only the DNS forwarder opens UDP sockets")
+        only("openConnection\\(|openStream\\(|ServerSocket|(?<!Https)URLConnection|OkHttp|HttpClient", emptyList(), "no other network access at all")
+        only("getByName\\(|getAllByName\\(", listOf("DotClient.kt"), "the only name lookup is encrypted DNS finding its server")
     }
 
     @Test fun noDnsProvidersAreBuiltIn() {
@@ -175,6 +184,9 @@ class ArchitectureTest {
         assertTrue(tcpSockets > 0)
         assertEquals(tcpSockets, Regex("protect\\(socket\\)").findAll(dot).count(), "every encrypted DNS connection is protected from the tunnel")
         assertTrue(dot.contains("getDefaultHostnameVerifier().verify(host"), "encrypted DNS checks the server's certificate name")
+        assertTrue(dot.contains("endpointIdentificationAlgorithm = \"HTTPS\""), "the TLS stack checks the certificate name too")
+        assertTrue(dot.contains("SNIHostName(host)"), "the server name is sent in the handshake")
+        assertTrue(dot.contains("bindSocket(socket)"), "encrypted DNS connections use the real network, never the tunnel")
         assertTrue(sources.single { it.name == "DnsVpnService.kt" }.readText().contains("addDisallowedApplication(packageName)"))
     }
 

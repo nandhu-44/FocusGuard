@@ -89,6 +89,26 @@ class DnsEngineTest {
         assertTrue(blocked.isEmpty())
     }
 
+    @Test fun aReplyTooBigForTheTunnelComesBackTruncatedSoTheAppRetriesOverTcp() {
+        val engine = engine(false)
+        val context = assertIs<TunAction.Forward>(send(engine, Fixtures.IPV4_ALLOWED)).context
+        val big = Fixtures.answer(context.query.message, 60, ByteArray(2_000) { 7 })
+        val packet = assertNotNull(engine.onUpstreamReply(context, big, big.size))
+        assertTrue(packet.size <= Tunnel.MTU, "never larger than the tunnel can carry")
+        val payload = dnsPayload(assertNotNull(IpPacket.parse(packet, packet.size)))
+        assertTrue(payload[2].toInt() and 0x02 != 0, "the truncated bit is set")
+        assertEquals(context.query.questionEnd, payload.size, "header and question only")
+        assertTrue(Dns.isReplyTo(context.query, payload, payload.size))
+        val fits = Fixtures.answer(context.query.message, 60, ByteArray(1_400 - 28 - context.query.message.size - 16) { 7 })
+        val whole = assertNotNull(engine.onUpstreamReply(context, fits, fits.size))
+        assertEquals(fits.size, dnsPayload(assertNotNull(IpPacket.parse(whole, whole.size))).size, "replies that fit are untouched")
+    }
+
+    @Test fun tunnelAddressesAreParsedWithoutAnyLookup() {
+        assertEquals(InetAddress.getByAddress(byteArrayOf(10, 215.toByte(), 173.toByte(), 1)), Tunnel.literal(Tunnel.ADDRESS4))
+        kotlin.test.assertFailsWith<IllegalArgumentException> { Tunnel.literal("dns.example.com") }
+    }
+
     @Test fun scheduledDomainsAreBlockedOnlyInsideTheScheduleAndCachedBrieflyOutsideIt() {
         val query = Fixtures.query(9, "www.reddit.com")
         val packet = Packets.udp(4, Tunnel.literal(Tunnel.ADDRESS4).address, Tunnel.literal(Tunnel.DNS4).address, 5000, 53, query)

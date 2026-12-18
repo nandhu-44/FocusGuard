@@ -378,6 +378,20 @@ class LockFlowTest {
         compose.onNodeWithText("Paused now. Locking turns it on.", substring = true).assertIsDisplayed()
     }
 
+    @Test fun theUninstallShieldWithoutALockSaysYouCanStillUninstall() {
+        var usage by mutableStateOf(false)
+        compose.setContent {
+            FocusGuardTheme {
+                ProtectionScreen(null, false, false, CaptureState.Idle, {}, {}, {}, {}, {}, deviceAdmin = true, usageEngine = usage)
+            }
+        }
+        compose.onNodeWithText("uninstall FocusGuard any time", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("can't be uninstalled until", substring = true).assertCountEquals(0)
+        usage = true
+        compose.onNodeWithText("uninstall FocusGuard any time", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Accessibility stays off for your payment apps", substring = true).assertIsDisplayed()
+    }
+
     @Test fun aLockedSessionDoesNotPromiseAHoldToStop() {
         show(AppUiState(config.copy(focus = FocusPrefs(locked = true)), health = healthy, now = now), AppActions(), Tab.FOCUS)
         compose.onNodeWithText("You can stop early by holding the stop button for 2 seconds.").assertDoesNotExist()

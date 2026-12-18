@@ -32,11 +32,7 @@ object BuildIdentity {
         val pm = context.packageManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             val info = pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES).signingInfo
-            when {
-                info == null -> emptyList()
-                info.hasMultipleSigners() -> info.apkContentsSigners.map { it.toByteArray() }
-                else -> info.signingCertificateHistory.takeLast(1).map { it.toByteArray() }
-            }
+            info?.apkContentsSigners.orEmpty().map { it.toByteArray() }
         } else {
             pm.getPackageInfo(context.packageName, PackageManager.GET_SIGNATURES).signatures.orEmpty().map { it.toByteArray() }
         }

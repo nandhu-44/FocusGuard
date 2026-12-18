@@ -269,7 +269,7 @@ class DnsVpnService : VpnService() {
         if (next == custom && host == dotHost) return
         custom = next
         dotHost = host
-        if (host == null) controller.onEncryptedDns(reachable = true)
+        controller.onEncryptedDns(reachable = true)
         val current = upstream.get()
         current.network?.let { upstream.set(upstreamFor(it, current.validated)) }
     }

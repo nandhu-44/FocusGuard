@@ -10,8 +10,15 @@ _Released 2026-12-17_
 - **Encrypted DNS:** Custom DNS can now use DNS-over-TLS. Choose Encrypted, enter the server's name, and FocusGuard sends every lookup you haven't blocked over an encrypted connection on port 853, after checking the server's certificate. You can add its IP addresses too, so the name never has to be looked up. Blocking still happens on your phone first, and Wi-Fi sign-in pages still use the network's DNS until you're signed in.
 - **Official build check:** Settings, About and the Diagnostics report say whether this copy of FocusGuard is an official build, signed with the same certificate as every GitHub release.
 
+#### Fixes
+- **Payment-app friendly blocking keeps working after you unlock:** on some phones, including Samsung, app blocking could stop after the screen turned off and on, so a blocked app opened freely. It now starts again on every unlock, checks again shortly after the screen comes on, and also starts again when you open FocusGuard.
+- **Blocked apps stay blocked:** if your phone doesn't let the block screen open, or you come back to a blocked app another way, FocusGuard notices the app is still in front and blocks it again. The block screen also closes itself when you leave it, so it never lingers in the background.
+- **Notifications for Payment-app friendly blocking:** setting it up now asks for notifications, so Android can show that blocking is on and FocusGuard can tell you if your phone held back the block screen. Diagnostics shows whether blocking is running, checking, and allowed to notify.
+- **Encrypted DNS is steadier:** a dead connection is replaced instead of kept open, a stale one is retried once, oversized or broken replies can't stall it, and switching servers or joining a Wi-Fi sign-in page no longer shows the wrong warning.
+- **Clearer uninstall shield wording:** with no lock running, Lock protection now says you can still turn the shield off and uninstall FocusGuard any time.
+
 #### Improvements
-- **Clear warnings:** if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online.
+- **Clear warnings:** if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online. During a lock, it says how to change it or suggests another network.
 - **Docs:** the contributing guide describes both ways of blocking apps and Custom DNS, and the license notice carries PolyForm's required notice line.
 
 ## v1.5.0: Works with payment apps

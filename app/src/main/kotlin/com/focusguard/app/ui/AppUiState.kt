@@ -150,6 +150,7 @@ class AppActions(
     val onOpenUsageAccess: () -> Unit = {},
     val onOpenOverlaySettings: () -> Unit = {},
     val onRequestBatteryUnrestricted: () -> Unit = {},
+    val onAllowNotifications: () -> Unit = {},
     val onRestartWatcher: () -> Unit = {},
     val onSaveFocusPreset: (FocusPreset) -> Unit = {},
     val onRenameFocusPreset: (String, String) -> Unit = { _, _ -> },

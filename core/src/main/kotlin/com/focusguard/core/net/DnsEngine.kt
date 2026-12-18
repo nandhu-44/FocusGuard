@@ -49,6 +49,7 @@ class DnsEngine(
 
     fun onUpstreamReply(context: QueryContext, bytes: ByteArray, length: Int): ByteArray? {
         if (!Dns.isReplyTo(context.query, bytes, length)) return null
+        if (headerSize(context) + UDP_HEADER + length > Tunnel.MTU) return answer(context, Dns.truncated(context.query))
         val payload = bytes.copyOf(length)
         if (context.clampTtl) Dns.clampTtls(payload, length, Dns.MAX_SCHEDULED_TTL)
         return answer(context, payload)
@@ -76,6 +77,8 @@ class DnsEngine(
         }
     }
 
+    private fun headerSize(context: QueryContext): Int = if (context.version == 6) IPV6_HEADER else IPV4_HEADER
+
     private fun answer(context: QueryContext, payload: ByteArray): ByteArray =
         Packets.udp(context.version, context.server, context.client, DNS_PORT, context.clientPort, payload)
 
@@ -83,5 +86,8 @@ class DnsEngine(
 
     companion object {
         const val DNS_PORT = 53
+        private const val IPV4_HEADER = 20
+        private const val IPV6_HEADER = 40
+        private const val UDP_HEADER = 8
     }
 }

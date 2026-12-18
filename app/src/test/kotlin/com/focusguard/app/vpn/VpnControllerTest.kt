@@ -153,6 +153,16 @@ class VpnControllerTest {
         assertFalse(controller.status.value.encryptedDnsFailing)
     }
 
+    @Test fun aWiFiSignInPageNeverAlsoClaimsEncryptedDnsIsDown() {
+        load(Config(customDns = CustomDns(dotHost = "dns.example.com")))
+        controller.onEncryptedDns(reachable = false)
+        assertTrue(controller.status.value.encryptedDnsFailing)
+        controller.onCaptive(true)
+        assertFalse(controller.status.value.encryptedDnsFailing, "the sign-in page uses the Wi-Fi's DNS, so there's nothing to warn about")
+        controller.onCaptive(false)
+        assertTrue(controller.status.value.encryptedDnsFailing)
+    }
+
     @Test fun aWiFiSignInPageIsReportedAndClears() {
         load(Config(customDns = CustomDns(servers)))
         controller.onCaptive(true)

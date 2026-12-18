@@ -101,10 +101,11 @@ fun ProtectionScreen(
                         )
                         Text(
                             when {
+                                usageEngine && guarded == null && deviceAdmin -> "The uninstall shield is on. With no lock running, you can still turn it off below or in Android Settings and uninstall FocusGuard any time. Payment-app friendly blocking can't guard FocusGuard's settings pages, even during a lock, because Accessibility stays off for your payment apps."
                                 usageEngine -> "Payment-app friendly blocking can't cover FocusGuard's own settings pages. The uninstall shield and Always-on VPN below still work."
                                 guarded != null && protectionOn -> "FocusGuard Protection is on. It turns itself off when this lock ends."
                                 guarded != null -> "Switch on FocusGuard Protection in Accessibility so this lock is protected. It turns itself off when the lock ends."
-                                deviceAdmin -> "FocusGuard can't be uninstalled until you turn the shield off below."
+                                deviceAdmin -> "The uninstall shield is on, but no lock is running, so you can turn it off below or in Android Settings and uninstall FocusGuard any time."
                                 else -> "Start a lock with \"Protect FocusGuard\" on, then switch on FocusGuard Protection. It turns itself off when the lock ends."
                             },
                             style = MaterialTheme.typography.bodyMedium,

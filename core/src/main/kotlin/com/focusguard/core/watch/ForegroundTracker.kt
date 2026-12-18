@@ -1,6 +1,8 @@
 package com.focusguard.core.watch
 
-data class UsageSignal(val at: Long, val pkg: String, val cls: String?)
+enum class UsageKind { RESUMED, PAUSED, STOPPED }
+
+data class UsageSignal(val at: Long, val pkg: String, val cls: String?, val kind: UsageKind = UsageKind.RESUMED)
 
 data class Transition(val pkg: String, val cls: String?)
 
@@ -13,6 +15,8 @@ class ForegroundTracker(
         private set
     var front: String? = null
         private set
+    var frontClass: String? = null
+        private set
     private val seen = LinkedHashSet<String>()
 
     val isCold: Boolean get() = cursor == 0L
@@ -23,16 +27,34 @@ class ForegroundTracker(
         return minOf(cursor, now) - overlapMs
     }
 
-    fun accept(resumes: List<UsageSignal>, now: Long): List<Transition> {
+    fun accept(signals: List<UsageSignal>, now: Long): List<Transition> {
         val cold = isCold
-        val fresh = resumes.sortedBy { it.at }.filter { seen.add(key(it)) }
+        val fresh = signals.sortedBy { it.at }.filter { seen.add(key(it)) }
         while (seen.size > MAX_SEEN) seen.remove(seen.first())
-        val newest = resumes.maxOfOrNull { it.at } ?: Long.MIN_VALUE
+        val newest = signals.maxOfOrNull { it.at } ?: Long.MIN_VALUE
         cursor = maxOf(cursor, newest, now - maxWindowMs)
-        val last = fresh.lastOrNull() ?: return emptyList()
-        front = last.pkg
-        return if (cold) listOf(Transition(last.pkg, last.cls)) else fresh.map { Transition(it.pkg, it.cls) }
+        val moves = ArrayList<Transition>()
+        var lastResume: UsageSignal? = null
+        for (signal in fresh) {
+            when (signal.kind) {
+                UsageKind.RESUMED -> {
+                    front = signal.pkg
+                    frontClass = signal.cls
+                    lastResume = signal
+                    if (!cold) moves += Transition(signal.pkg, signal.cls)
+                }
+                UsageKind.PAUSED, UsageKind.STOPPED -> if (leaves(signal)) {
+                    front = null
+                    frontClass = null
+                }
+            }
+        }
+        if (cold) lastResume?.takeIf { it.pkg == front }?.let { moves += Transition(it.pkg, it.cls) }
+        return moves
     }
+
+    private fun leaves(signal: UsageSignal): Boolean =
+        signal.pkg == front && (signal.cls == null || frontClass == null || signal.cls == frontClass)
 
     fun clockChanged(now: Long) {
         if (isCold) return
@@ -43,10 +65,11 @@ class ForegroundTracker(
     fun reset() {
         cursor = 0L
         front = null
+        frontClass = null
         seen.clear()
     }
 
-    private fun key(signal: UsageSignal): String = "${signal.at}|${signal.pkg}|${signal.cls}"
+    private fun key(signal: UsageSignal): String = "${signal.at}|${signal.pkg}|${signal.cls}|${signal.kind}"
 
     companion object {
         const val COLD_LOOKBACK_MS = 30 * 60_000L

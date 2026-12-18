@@ -78,8 +78,8 @@ def main():
         if live:
             meta = f"Released {html.escape(date)}" if date else "Released"
             links = (
-                f'          <p class="links"><a href="{REPO}/releases/download/{tag}/FocusGuard-{tag}.apk">FocusGuard-{tag}.apk</a>'
-                f'<a href="{REPO}/releases/download/{tag}/SHA256SUMS.txt">SHA256SUMS.txt</a>'
+                f'          <p class="links"><a href="{REPO}/releases/download/{tag}/FocusGuard-{tag}.apk" target="_blank" rel="noopener noreferrer">FocusGuard-{tag}.apk</a>'
+                f'<a href="{REPO}/releases/download/{tag}/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a>'
                 f'<a href="{REPO}/releases/tag/{tag}" target="_blank" rel="noopener noreferrer">Release page</a></p>'
             )
         else:

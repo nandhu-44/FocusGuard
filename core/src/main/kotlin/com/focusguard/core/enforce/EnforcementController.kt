@@ -73,6 +73,13 @@ class EnforcementController(
         }
     }
 
+    fun onStillInFront(pkg: String) {
+        if (!screenOn || foreground != null || pkg == host.ownPackage || host.isTransient(pkg) || host.isHome(pkg)) return
+        val now = host.now()
+        val verdict = policy().decide(pkg, now, liveUsage(now), false)
+        if (verdict is Verdict.Block) block(pkg, verdict, now, count = pkg != lastBlockedPkg)
+    }
+
     fun onCheckDue() {
         if (!screenOn) return
         val now = host.now()
@@ -152,7 +159,7 @@ class EnforcementController(
         host.onVisitingChanged(next)
     }
 
-    private fun block(pkg: String, verdict: Verdict.Block, now: Long) {
+    private fun block(pkg: String, verdict: Verdict.Block, now: Long, count: Boolean = true) {
         moveTo(null, now)
         exits.remove(pkg)
         publishVisiting()
@@ -162,7 +169,7 @@ class EnforcementController(
         val repeat = pkg == lastBlockedPkg && at - lastBlockedAt in 0 until DEBOUNCE_MS
         lastBlockedPkg = pkg
         lastBlockedAt = at
-        if (!repeat) host.onBlocked(pkg)
+        if (!repeat && count) host.onBlocked(pkg)
     }
 
     private fun reschedule(now: Long) {

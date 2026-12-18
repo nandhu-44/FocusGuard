@@ -329,7 +329,8 @@ private fun CustomDnsCard(
         if (status.encryptedDnsFailing && custom.encrypted) {
             Text(
                 "FocusGuard can't reach ${custom.dotHost} on port 853 from this network, so websites won't load until it connects. " +
-                    "Some networks block encrypted DNS. Switch to Standard or use your network's DNS to get back online.",
+                    if (status.locked) "Some networks block encrypted DNS. A lock is running, so changing this needs your guardian's code or the emergency exit. Or try another network, such as mobile data."
+                    else "Some networks block encrypted DNS. Switch to Standard or use your network's DNS to get back online.",
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalExtraColors.current.warn,
             )
@@ -354,12 +355,7 @@ private fun CustomDnsCard(
                 enabled = changed,
             ) { Text("Save") }
             if (custom.isSet) {
-                OutlinedButton(onClick = {
-                    text = ""
-                    host = ""
-                    encrypted = false
-                    onSave(CustomDns())
-                }) { Text("Use network DNS") }
+                OutlinedButton(onClick = { onSave(CustomDns()) }) { Text("Use network DNS") }
             }
         }
     }

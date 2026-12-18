@@ -58,6 +58,8 @@ class TunLoop(
     private val pending = ArrayList<Pending>()
     private val dotReplies = ConcurrentLinkedQueue<Pair<QueryContext, ByteArray?>>()
     private var dot: DotClient? = null
+    private val wakeLock = Any()
+    private var wakeClosed = false
     private var packetFailures = 0
 
     @Volatile private var running = true
@@ -68,12 +70,15 @@ class TunLoop(
     }
 
     private fun wakeUp() {
-        try {
-            Os.write(wake[1], byteArrayOf(1), 0, 1)
-        } catch (e: ErrnoException) {
-            return
-        } catch (e: IOException) {
-            return
+        synchronized(wakeLock) {
+            if (wakeClosed) return
+            try {
+                Os.write(wake[1], byteArrayOf(1), 0, 1)
+            } catch (e: ErrnoException) {
+                return
+            } catch (e: IOException) {
+                return
+            }
         }
     }
 
@@ -132,7 +137,11 @@ class TunLoop(
     }
 
     fun close() {
-        wake.forEach { fd -> closeQuietly(fd) }
+        synchronized(wakeLock) {
+            if (wakeClosed) return
+            wakeClosed = true
+            wake.forEach { fd -> closeQuietly(fd) }
+        }
     }
 
     private fun StructPollfd.watch(descriptor: FileDescriptor) {
@@ -192,6 +201,10 @@ class TunLoop(
         val network = upstream()
         val target = network.dot
         val factory = newDot
+        if (target == null) {
+            dot?.close()
+            dot = null
+        }
         if (target != null && factory != null) {
             val client = dot ?: factory(::deliverDot).also { dot = it }
             if (!client.submit(context, target)) write(engine.onUpstreamFailed(context))
@@ -290,7 +303,7 @@ class TunLoop(
         try {
             Os.write(tunnel.fileDescriptor, packet, 0, packet.size)
         } catch (e: ErrnoException) {
-            if (e.errno == OsConstants.EAGAIN || e.errno == OsConstants.EINTR) return
+            if (e.errno == OsConstants.EAGAIN || e.errno == OsConstants.EINTR || e.errno == OsConstants.EMSGSIZE) return
             throw e
         }
     }

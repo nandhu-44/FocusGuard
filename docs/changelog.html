@@ -58,9 +58,17 @@
             <li><strong>Encrypted DNS:</strong> Custom DNS can now use DNS-over-TLS. Choose Encrypted, enter the server's name, and FocusGuard sends every lookup you haven't blocked over an encrypted connection on port 853, after checking the server's certificate. You can add its IP addresses too, so the name never has to be looked up. Blocking still happens on your phone first, and Wi-Fi sign-in pages still use the network's DNS until you're signed in.</li>
             <li><strong>Official build check:</strong> Settings, About and the Diagnostics report say whether this copy of FocusGuard is an official build, signed with the same certificate as every GitHub release.</li>
           </ul>
+          <h3>Fixes</h3>
+          <ul>
+            <li><strong>Payment-app friendly blocking keeps working after you unlock:</strong> on some phones, including Samsung, app blocking could stop after the screen turned off and on, so a blocked app opened freely. It now starts again on every unlock, checks again shortly after the screen comes on, and also starts again when you open FocusGuard.</li>
+            <li><strong>Blocked apps stay blocked:</strong> if your phone doesn't let the block screen open, or you come back to a blocked app another way, FocusGuard notices the app is still in front and blocks it again. The block screen also closes itself when you leave it, so it never lingers in the background.</li>
+            <li><strong>Notifications for Payment-app friendly blocking:</strong> setting it up now asks for notifications, so Android can show that blocking is on and FocusGuard can tell you if your phone held back the block screen. Diagnostics shows whether blocking is running, checking, and allowed to notify.</li>
+            <li><strong>Encrypted DNS is steadier:</strong> a dead connection is replaced instead of kept open, a stale one is retried once, oversized or broken replies can't stall it, and switching servers or joining a Wi-Fi sign-in page no longer shows the wrong warning.</li>
+            <li><strong>Clearer uninstall shield wording:</strong> with no lock running, Lock protection now says you can still turn the shield off and uninstall FocusGuard any time.</li>
+          </ul>
           <h3>Improvements</h3>
           <ul>
-            <li><strong>Clear warnings:</strong> if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online.</li>
+            <li><strong>Clear warnings:</strong> if the encrypted DNS server can't be reached from your network, Website blocking says so and shows how to get back online. During a lock, it says how to change it or suggests another network.</li>
             <li><strong>Docs:</strong> the contributing guide describes both ways of blocking apps and Custom DNS, and the license notice carries PolyForm's required notice line.</li>
           </ul>
 
@@ -83,7 +91,7 @@
             <li><strong>Focus presets:</strong> save up to four focus setups and start them with one tap. The session shows a countdown ring, and holding to start or stop gives a small buzz.</li>
             <li><strong>Focus tile:</strong> a Quick Settings tile starts your first preset or opens the running session.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/FocusGuard-v1.5.0.apk">FocusGuard-v1.5.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.5.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/FocusGuard-v1.5.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.5.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.5.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.5.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
         <article class="release" id="v1-4-0">
           <h2>v1.4.0: Payment apps and FocusGuard Protection</h2>
@@ -98,7 +106,7 @@
             <li><strong>Uninstall shield:</strong> trying to turn the shield off during a protected lock brings up the lock screen, even before FocusGuard Protection is on.</li>
             <li><strong>Locked focus sessions</strong> keep Strict mode on, and no longer ask for lock protection.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/FocusGuard-v1.4.0.apk">FocusGuard-v1.4.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/FocusGuard-v1.4.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.4.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.4.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.4.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
         <article class="release" id="v1-3-0">
           <h2>v1.3.0: Clearer controls</h2>
@@ -115,7 +123,7 @@
           <ul>
             <li><strong>Paused lists stay paused:</strong> starting a lock or a "Block my lists" focus session no longer switches on, or blocks, lists you paused. A paused list is only included if you tick it, and both screens say what that will do.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/FocusGuard-v1.3.0.apk">FocusGuard-v1.3.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/FocusGuard-v1.3.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.3.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.3.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.3.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
         <article class="release" id="v1-2-0">
           <h2>v1.2.0: Uninstall shield</h2>
@@ -125,7 +133,7 @@
             <li><strong>Uninstall shield:</strong> an optional switch in Settings → Lock protection, also offered when you start a protected lock. While the lock runs, Android won't uninstall FocusGuard from anywhere, including app stores and app managers. It uses Device Admin with no extra powers, and it turns itself off when the lock ends.</li>
             <li><strong>Home screen protection:</strong> during a protected lock, the uninstall prompt from your home screen is covered too, not just the ones in Settings.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/FocusGuard-v1.2.0.apk">FocusGuard-v1.2.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/FocusGuard-v1.2.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.2.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.2.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.2.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
         <article class="release" id="v1-1-0">
           <h2>v1.1.0: Bottom bar fixes</h2>
@@ -135,7 +143,7 @@
             <li><strong>Bottom bar icons:</strong> every tab keeps the same outlined icon when it's selected, so no icon swells, or stays unchanged, as you switch tabs. The highlight and colour still show where you are.</li>
             <li><strong>Bottom bar labels:</strong> labels stay on one line and on one baseline, even with a large system font on a narrow phone.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/FocusGuard-v1.1.0.apk">FocusGuard-v1.1.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/FocusGuard-v1.1.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.1.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.1.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.1.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
         <article class="release" id="v1-0-0">
           <h2>v1.0.0: First release</h2>
@@ -157,7 +165,7 @@
             <li>Requires Android 8.0 or later.</li>
             <li>Licensed under the <a href="https://github.com/nandhu-44/FocusGuard/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">PolyForm Noncommercial License 1.0.0</a>.</li>
           </ul>
-          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/FocusGuard-v1.0.0.apk">FocusGuard-v1.0.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/SHA256SUMS.txt">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
+          <p class="links"><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/FocusGuard-v1.0.0.apk" target="_blank" rel="noopener noreferrer">FocusGuard-v1.0.0.apk</a><a href="https://github.com/nandhu-44/FocusGuard/releases/download/v1.0.0/SHA256SUMS.txt" target="_blank" rel="noopener noreferrer">SHA256SUMS.txt</a><a href="https://github.com/nandhu-44/FocusGuard/releases/tag/v1.0.0" target="_blank" rel="noopener noreferrer">Release page</a></p>
         </article>
       </section>
     </main>

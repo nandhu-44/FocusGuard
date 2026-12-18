@@ -41,7 +41,19 @@ class WatchController(
     }
 
     fun sync() {
-        if (wanted && !AppWatchService.running.value) startService()
+        if (!wanted) return
+        if (!AppWatchService.running.value) startService() else ensurePolling()
+    }
+
+    private fun ensurePolling() {
+        if (AppWatchService.polling.value) return
+        try {
+            context.startService(Intent(context, AppWatchService::class.java).setAction(AppWatchService.ACTION_RESUME))
+        } catch (e: IllegalStateException) {
+            return
+        } catch (e: SecurityException) {
+            return
+        }
     }
 
     fun sync(config: Config) {

@@ -53,24 +53,38 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tags=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[] | select(.draft | not) | .tag_name] | join(" ")')
+          tags=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name' | tr '\n' ' ') || tags=""
+          if [ -z "$tags" ]; then
+            echo "::warning::Couldn't list releases; keeping the committed changelog page"
+            exit 0
+          fi
           RELEASED_TAGS="$tags" python3 scripts/changelog-page.py
 
       - name: Fill in stars and downloads
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          stars=$(gh api "repos/${{ github.repository }}" --jq .stargazers_count)
-          downloads=$(gh api "repos/${{ github.repository }}/releases?per_page=100" --jq '[.[].assets[] | select(.name | endswith(".apk")) | .download_count] | add // 0')
+          stars=$(gh api "repos/${{ github.repository }}" --jq .stargazers_count) || stars=""
+          downloads=$(gh api --paginate "repos/${{ github.repository }}/releases?per_page=100" --jq '.[].assets[] | select(.name | endswith(".apk")) | .download_count' | awk '{ total += $1 } END { print total + 0 }') || downloads=""
           if [[ ! "$stars" =~ ^[0-9]+$ || ! "$downloads" =~ ^[0-9]+$ ]]; then
             echo "::warning::Couldn't read stars ($stars) or downloads ($downloads); leaving them hidden"
             exit 0
           fi
-          stars=$(python3 -c "print(f'{$stars:,}')")
-          downloads=$(python3 -c "print(f'{$downloads:,}')")
-          sed -i -E "s#<p class=\"stats\" hidden>#<p class=\"stats\">#; s#<strong class=\"stat-downloads\">[^<]*</strong>#<strong class=\"stat-downloads\">$downloads</strong>#; s#<strong class=\"stat-stars\">[^<]*</strong>#<strong class=\"stat-stars\">$stars</strong>#" docs/index.html
-          grep -q "<strong class=\"stat-stars\">$stars</strong>" docs/index.html
-          echo "Site shows $downloads downloads and $stars stars"
+          if (( downloads < 100 && stars < 10 )); then
+            echo "Only $downloads downloads and $stars stars so far; leaving them hidden"
+            exit 0
+          fi
+          line=$(python3 scripts/stats-line.py "$downloads" "$stars")
+          python3 - "$line" <<'PY'
+          import re, sys
+          path = "docs/index.html"
+          page = open(path, encoding="utf-8").read()
+          updated, count = re.subn(r'<p class="stats" hidden>.*?</p>', f'<p class="stats">{sys.argv[1]}</p>', page, count=1, flags=re.S)
+          if count != 1:
+              sys.exit("No stats line in docs/index.html")
+          open(path, "w", encoding="utf-8").write(updated)
+          PY
+          echo "Site shows: $line"
 
       - uses: actions/configure-pages@v5
 

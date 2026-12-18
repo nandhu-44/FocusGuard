@@ -17,6 +17,8 @@ class EnforcementEvents(
     private val onScreenOff: () -> Unit = {},
     private val onAwake: () -> Unit = {},
     private val onClockChanged: () -> Unit = {},
+    private val onScreenOn: () -> Unit = onAwake,
+    private val onUserPresent: () -> Unit = onAwake,
 ) {
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -30,7 +32,7 @@ class EnforcementEvents(
                 Intent.ACTION_SCREEN_ON -> {
                     refreshEssentials()
                     controller().onScreenOn()
-                    onAwake()
+                    onScreenOn()
                 }
                 Intent.ACTION_SHUTDOWN -> {
                     graph.ledger.flush()
@@ -39,7 +41,7 @@ class EnforcementEvents(
                 Intent.ACTION_USER_PRESENT -> {
                     refreshEssentials()
                     controller().onUnlocked()
-                    onAwake()
+                    onUserPresent()
                 }
                 Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_TIME_CHANGED -> {
                     graph.policyRepository.refreshZone()

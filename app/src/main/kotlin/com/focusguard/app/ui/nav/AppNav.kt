@@ -117,6 +117,7 @@ fun AppRoot(
             onOpenUsageAccess = actions.onOpenUsageAccess,
             onOpenOverlay = actions.onOpenOverlaySettings,
             onBattery = actions.onRequestBatteryUnrestricted,
+            onAllowNotifications = actions.onAllowNotifications,
         )
     } else {
         MainScaffold(state, versionName, actions, if (jump == Jump.FOCUS) Tab.FOCUS else startTab, jump = jump, onJumped = onJumped)
@@ -419,6 +420,7 @@ fun MainScaffold(
                     onBattery = actions.onRequestBatteryUnrestricted,
                     onOpenAppInfo = { actions.onOpenAppInfo(null) },
                     onRestart = actions.onRestartWatcher,
+                    onAllowNotifications = actions.onAllowNotifications,
                 )
             }
             composable<ProtectionRoute> {

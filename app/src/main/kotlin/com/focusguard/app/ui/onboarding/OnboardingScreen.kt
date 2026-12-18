@@ -88,6 +88,7 @@ fun OnboardingScreen(
     onOpenUsageAccess: () -> Unit = {},
     onOpenOverlay: () -> Unit = {},
     onBattery: () -> Unit = {},
+    onAllowNotifications: () -> Unit = {},
 ) {
     var step by rememberSaveable { mutableIntStateOf(startStep) }
     var goal by rememberSaveable { mutableStateOf(initialGoal) }
@@ -116,6 +117,7 @@ fun OnboardingScreen(
                     onOpenUsageAccess = onOpenUsageAccess,
                     onOpenOverlay = onOpenOverlay,
                     onBattery = onBattery,
+                    onAllowNotifications = onAllowNotifications,
                     accessibilityOn = accessibilityOn,
                     showRestrictedHelp = showRestrictedHelp,
                     webConsented = webConsented,
@@ -220,6 +222,7 @@ private fun ColumnScope.ProtectStep(
     onOpenUsageAccess: () -> Unit,
     onOpenOverlay: () -> Unit,
     onBattery: () -> Unit,
+    onAllowNotifications: () -> Unit,
     accessibilityOn: Boolean,
     showRestrictedHelp: Boolean,
     webConsented: Boolean,
@@ -256,6 +259,13 @@ private fun ColumnScope.ProtectStep(
                 health.overlayAllowed,
                 "Allow opening the block screen",
                 onOpenOverlay,
+            )
+            UsageStep(
+                "Notifications",
+                "Shows that app blocking is on, and tells you if your phone ever holds back the block screen.",
+                health.notificationsAllowed,
+                "Allow notifications",
+                onAllowNotifications,
             )
             UsageStep("Run in the background (optional)", "Stops Android from pausing app blocking to save battery.", health.batteryUnrestricted, "Allow", onBattery, optional = true)
         }

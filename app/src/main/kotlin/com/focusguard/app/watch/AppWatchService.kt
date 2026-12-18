@@ -5,8 +5,11 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
 import com.focusguard.app.AppGraph
 import com.focusguard.app.FocusGuardApp
 import com.focusguard.app.enforce.AndroidEnforcementHost
@@ -42,6 +45,8 @@ class AppWatchService : Service() {
     private var accessLost = false
     private var started = false
     private var selfStopped = false
+    private val main = Handler(Looper.getMainLooper())
+    private val recheck = Any()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -57,8 +62,24 @@ class AppWatchService : Service() {
         launcher = BlockLauncher(this)
         host = AndroidEnforcementHost(this, graph, launch = launcher::show, onCheckDue = { controller.onCheckDue() }, trustClasses = true)
         controller = EnforcementController(host) { graph.policyRepository.policy.value }
-        watcher = UsageWatcher(this, tracker, deliver = { moves -> moves.forEach { controller.onWindowStateChanged(it.pkg, it.cls) } }, onAccess = ::onAccess)
-        events = EnforcementEvents(this, graph, controller = { controller }, onScreenOff = { watcher.pause() }, onAwake = ::resumeIfAwake, onClockChanged = { watcher.clockChanged() })
+        watcher = UsageWatcher(
+            this,
+            tracker,
+            deliver = { moves -> moves.forEach { controller.onWindowStateChanged(it.pkg, it.cls) } },
+            onAccess = ::onAccess,
+            onStillInFront = { pkg -> if (!launcher.waiting) controller.onStillInFront(pkg) },
+            onPolling = { _polling.value = it },
+        )
+        events = EnforcementEvents(
+            this,
+            graph,
+            controller = { controller },
+            onScreenOff = ::screenOff,
+            onAwake = ::resumeIfAwake,
+            onClockChanged = { watcher.clockChanged() },
+            onScreenOn = ::screenOn,
+            onUserPresent = { watcher.resume() },
+        )
         events.register()
         val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope = serviceScope
@@ -84,6 +105,7 @@ class AppWatchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        if (intent?.action == ACTION_RESUME) resumeIfAwake()
         return START_STICKY
     }
 
@@ -93,6 +115,8 @@ class AppWatchService : Service() {
             return
         }
         _running.value = false
+        _polling.value = false
+        main.removeCallbacksAndMessages(recheck)
         if (!selfStopped && graph.watchController.wanted) graph.lockController.record(IntegrityKind.WATCHER_STOPPED)
         watcher.quit()
         controller.onScreenOff()
@@ -126,6 +150,18 @@ class AppWatchService : Service() {
         stopSelf()
     }
 
+    private fun screenOff() {
+        main.removeCallbacksAndMessages(recheck)
+        watcher.pause()
+    }
+
+    private fun screenOn() {
+        resumeIfAwake()
+        if (watcher.polling) return
+        main.removeCallbacksAndMessages(recheck)
+        main.postAtTime(::resumeIfAwake, recheck, SystemClock.uptimeMillis() + RECHECK_MS)
+    }
+
     private fun resumeIfAwake() {
         val awake = getSystemService(PowerManager::class.java)?.isInteractive != false
         val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
@@ -138,7 +174,11 @@ class AppWatchService : Service() {
     }
 
     companion object {
+        const val ACTION_RESUME = "com.focusguard.app.watch.RESUME"
+        const val RECHECK_MS = 500L
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
+        private val _polling = MutableStateFlow(false)
+        val polling: StateFlow<Boolean> = _polling.asStateFlow()
     }
 }

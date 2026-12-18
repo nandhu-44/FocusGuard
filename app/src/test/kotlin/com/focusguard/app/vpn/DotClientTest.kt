@@ -6,10 +6,15 @@ import com.focusguard.core.net.QueryContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
+import java.io.OutputStream
+import java.io.InputStream
+import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import org.junit.After
@@ -40,19 +45,79 @@ class DotClientTest {
         return QueryContext(4, ByteArray(4), 5353, ByteArray(4), parsed.query, clampTtl = false, upstream = null)
     }
 
-    private fun client(port: Int, resolve: (DotTarget) -> List<InetAddress> = { emptyList() }, idleMs: Long = 20_000): DotClient =
+    private fun client(
+        port: Int,
+        resolve: (DotTarget) -> List<InetAddress> = { emptyList() },
+        idleMs: Long = 20_000,
+        secure: (Socket, String, Int) -> Socket = { socket, _, _ -> socket },
+        clock: () -> Long = System::currentTimeMillis,
+        queryTimeoutMs: Long = 2_000,
+        maxQueued: Int = 256,
+    ): DotClient =
         DotClient(
-            protect = { protectedSockets++; true },
+            protect = { synchronized(this) { protectedSockets++ }; true },
             deliver = { context, reply -> replies.add(context to reply) },
             onReachable = { reachability.add(it) },
-            secure = { socket, _, _ -> socket },
+            secure = secure,
             resolve = resolve,
             port = port,
-            queryTimeoutMs = 2_000,
+            queryTimeoutMs = queryTimeoutMs,
             idleMs = idleMs,
             connectTimeoutMs = 1_000,
-            clock = System::currentTimeMillis,
+            clock = clock,
+            maxQueued = maxQueued,
+            usable = { true },
         ).also(clients::add)
+
+    private val accepted = AtomicInteger(0)
+
+    private fun echoServer(frame: (ByteArray) -> ByteArray? = { it }): ServerSocket {
+        val server = ServerSocket(0, 50, loopback).also(servers::add)
+        thread(isDaemon = true) {
+            while (!server.isClosed) {
+                val socket = try { server.accept() } catch (e: Exception) { return@thread }
+                accepted.incrementAndGet()
+                thread(isDaemon = true) {
+                    try {
+                        val input = DataInputStream(socket.getInputStream())
+                        val output = DataOutputStream(socket.getOutputStream())
+                        while (true) {
+                            val message = ByteArray(input.readUnsignedShort())
+                            input.readFully(message)
+                            val reply = frame(message) ?: continue
+                            if (reply.size >= 12) {
+                                reply[2] = (reply[2].toInt() or 0x80).toByte()
+                                reply[3] = 0x80.toByte()
+                            }
+                            output.writeShort(reply.size)
+                            output.write(reply)
+                            output.flush()
+                        }
+                    } catch (e: Exception) {
+                        socket.close()
+                    }
+                }
+            }
+        }
+        return server
+    }
+
+    private class FlakySocket(private val inner: Socket, private val failAfterWrites: Int) : Socket() {
+        private var writes = 0
+        override fun getInputStream(): InputStream = inner.getInputStream()
+        override fun getOutputStream(): OutputStream = object : OutputStream() {
+            override fun write(b: Int) = write(byteArrayOf(b.toByte()))
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                if (++writes > failAfterWrites) throw IOException("connection went stale")
+                inner.getOutputStream().write(b, off, len)
+            }
+            override fun flush() = inner.getOutputStream().flush()
+        }
+        override fun setSoTimeout(timeout: Int) { inner.soTimeout = timeout }
+        override fun setTcpNoDelay(on: Boolean) { inner.tcpNoDelay = on }
+        override fun isClosed(): Boolean = inner.isClosed
+        override fun close() = inner.close()
+    }
 
     private fun server(answer: Boolean = true, onClosed: () -> Unit = {}): ServerSocket {
         val server = ServerSocket(0, 50, loopback).also(servers::add)
@@ -145,5 +210,147 @@ class DotClientTest {
         assertNotNull(next().second)
         assertEquals(true, closedByClient.poll(3, TimeUnit.SECONDS), "no connection stays open once lookups stop")
         assertFalse(replies.isNotEmpty())
+    }
+
+    @Test fun aSlowFailedConnectBacksOffFromWhenItEnded() {
+        val server = echoServer()
+        var now = 0L
+        var attempts = 0
+        val dot = client(server.localPort, clock = { now }, secure = { _, _, _ ->
+            attempts++
+            now += 3_000
+            throw IOException("handshake timed out")
+        })
+        val target = DotTarget("dns.example.com", listOf(loopback), null)
+        dot.submit(query(1, "example.com"), target)
+        assertNull(next().second)
+        now += 500
+        dot.submit(query(2, "example.com"), target)
+        assertNull(next().second)
+        assertEquals(1, attempts, "the backoff starts when the slow attempt ended, not when it began")
+    }
+
+    @Test fun aSlowHandshakeDoesNotExpireTheQueryItWasFor() {
+        val server = echoServer()
+        var now = 0L
+        val dot = client(server.localPort, clock = { now }, secure = { socket, _, _ ->
+            now += 6_000
+            socket
+        })
+        dot.submit(query(3, "example.com"), DotTarget("dns.example.com", listOf(loopback), null))
+        assertNotNull(next().second, "the query's timeout starts after the connection is ready")
+    }
+
+    @Test fun aSilentConnectionIsDroppedEvenWhileLookupsKeepComing() {
+        val server = echoServer { null }
+        val dot = client(server.localPort, queryTimeoutMs = 400)
+        val target = DotTarget("dns.example.com", listOf(loopback), null)
+        repeat(8) {
+            dot.submit(query(100 + it, "example.com"), target)
+            Thread.sleep(200)
+        }
+        Thread.sleep(600)
+        assertTrue(accepted.get() >= 2, "a timeout replaces the dead connection instead of feeding it forever")
+    }
+
+    @Test fun aStaleReusedConnectionIsRetriedOnceOnAFreshOne() {
+        val server = echoServer()
+        var connections = 0
+        val dot = client(server.localPort, secure = { socket, _, _ -> if (connections++ == 0) FlakySocket(socket, failAfterWrites = 1) else socket })
+        val target = DotTarget("dns.example.com", listOf(loopback), null)
+        dot.submit(query(11, "example.com"), target)
+        assertNotNull(next().second)
+        dot.submit(query(12, "example.com"), target)
+        assertNotNull(next().second, "the write failure is retried on a new connection")
+        assertEquals(2, connections)
+    }
+
+    @Test fun badFrameLengthsDropTheConnectionInsteadOfSpinning() {
+        listOf(ByteArray(0), ByteArray(DotClient.MAX_REPLY + 1)).forEach { bad ->
+            replies.clear()
+            val server = echoServer { bad }
+            val dot = client(server.localPort)
+            val started = System.currentTimeMillis()
+            dot.submit(query(13, "example.com"), DotTarget("dns.example.com", listOf(loopback), null))
+            assertNull(next().second)
+            assertTrue(System.currentTimeMillis() - started < 1_500, "fails at once rather than waiting for the timeout")
+        }
+    }
+
+    @Test fun switchingServersReportsTheNewOnesFailureToo() {
+        val closed = ServerSocket(0, 1, loopback).let { val port = it.localPort; it.close(); port }
+        val dot = client(closed)
+        dot.submit(query(14, "example.com"), DotTarget("a.example.com", listOf(loopback), null))
+        assertNull(next().second)
+        assertEquals(false, reachability.poll(1, TimeUnit.SECONDS))
+        dot.submit(query(15, "example.com"), DotTarget("b.example.com", listOf(loopback), null))
+        assertNull(next().second)
+        assertEquals(false, reachability.poll(1, TimeUnit.SECONDS), "a different server starts fresh, so its failure is reported")
+    }
+
+    @Test fun lookedUpAddressesThatCanNotBeServersAreSkipped() {
+        val server = echoServer()
+        val dot = DotClient(
+            protect = { true },
+            deliver = { context, reply -> replies.add(context to reply) },
+            onReachable = {},
+            secure = { socket, _, _ -> socket },
+            resolve = { listOf(loopback) },
+            port = server.localPort,
+            connectTimeoutMs = 1_000,
+            clock = System::currentTimeMillis,
+        ).also(clients::add)
+        dot.submit(query(17, "example.com"), DotTarget("dns.example.com", emptyList(), null))
+        assertNull(next().second, "a name that points at this phone is never used")
+        assertEquals(0, accepted.get())
+    }
+
+    @Test fun mixedAddressFamiliesAreTriedInTurns() {
+        val v4a = InetAddress.getByName("192.0.2.1")
+        val v4b = InetAddress.getByName("192.0.2.2")
+        val v6a = InetAddress.getByName("2001:db8::1")
+        val v6b = InetAddress.getByName("2001:db8::2")
+        assertEquals(listOf(v4a, v6a, v4b, v6b), DotClient.interleave(listOf(v4a, v4b, v6a, v6b)))
+        assertEquals(listOf(v6a, v4a, v6b), DotClient.interleave(listOf(v6a, v6b, v4a)))
+        assertEquals(listOf(v4a, v4b), DotClient.interleave(listOf(v4a, v4b)))
+    }
+
+    @Test fun aBlockedNetworkCanNotPileUpQueries() {
+        val server = echoServer()
+        val gate = CountDownLatch(1)
+        val dot = client(server.localPort, maxQueued = 2, secure = { socket, _, _ ->
+            gate.await(5, TimeUnit.SECONDS)
+            socket
+        })
+        val target = DotTarget("dns.example.com", listOf(loopback), null)
+        val results = (1..6).map { dot.submit(query(200 + it, "example.com"), target) }
+        gate.countDown()
+        assertTrue(results.contains(false), "the queue is bounded")
+    }
+
+    @Test fun closingAbortsAConnectionThatIsStillHandshaking() {
+        val server = ServerSocket(0, 50, loopback).also(servers::add)
+        val peerClosed = CountDownLatch(1)
+        thread(isDaemon = true) {
+            val socket = try { server.accept() } catch (e: Exception) { return@thread }
+            try {
+                while (socket.getInputStream().read() >= 0) continue
+            } catch (e: Exception) {
+                Unit
+            }
+            peerClosed.countDown()
+        }
+        val dot = DotClient(
+            protect = { true },
+            deliver = { _, _ -> },
+            onReachable = {},
+            port = server.localPort,
+            connectTimeoutMs = 10_000,
+            clock = System::currentTimeMillis,
+        )
+        dot.submit(query(16, "example.com"), DotTarget("dns.example.com", listOf(loopback), null))
+        Thread.sleep(300)
+        dot.close()
+        assertTrue(peerClosed.await(2, TimeUnit.SECONDS), "close() doesn't wait for a stuck handshake to time out")
     }
 }

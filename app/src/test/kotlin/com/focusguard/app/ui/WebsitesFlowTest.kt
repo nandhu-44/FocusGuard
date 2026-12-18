@@ -179,6 +179,25 @@ class WebsitesFlowTest {
         assertEquals(CustomDns(listOf("10.0.0.53"), "dns.example.com"), saved)
     }
 
+    @Test fun aCancelledUseNetworkDnsKeepsTheEncryptedSettingsOnScreen() {
+        var asked = 0
+        compose.setContent {
+            FocusGuardTheme {
+                WebsitesScreen(
+                    WebStatus(WebState.ON, activeLists = listOf("Distractions"), encryptedDns = true, encryptedDnsFailing = true, locked = true),
+                    webBlocking = true, strictDns = false, recent = emptyList(), is24h = true, onBack = {}, onAction = {}, onSetWebBlocking = {},
+                    onSetStrictDns = {}, onClearRecent = {}, now = 0, zone = ZoneId.of("UTC"),
+                    customDns = CustomDns(dotHost = "dns.example.com"), onSetCustomDns = { asked++ },
+                )
+            }
+        }
+        compose.onNodeWithText("needs your guardian's code or the emergency exit", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("mobile data", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNode(hasText("Use network DNS") and hasClickAction()).performScrollTo().performClick()
+        assertEquals(1, asked)
+        compose.onNodeWithText("dns.example.com").performScrollTo().assertIsDisplayed()
+    }
+
     @Test fun customDnsAloneReadsAsCustomDns() {
         val copy = WebStatus(WebState.ON, customDns = 1).describe(0, ZoneId.of("UTC"), true)
         assertEquals("Custom DNS", copy.body)

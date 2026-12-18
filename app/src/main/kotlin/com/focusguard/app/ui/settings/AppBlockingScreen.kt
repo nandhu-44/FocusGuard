@@ -57,6 +57,7 @@ fun AppBlockingScreen(
     onBattery: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onRestart: () -> Unit,
+    onAllowNotifications: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -87,7 +88,7 @@ fun AppBlockingScreen(
                 onClick = { onChoose(AppBlocking.USAGE_ACCESS) },
             )
             if (health.usageEngine) {
-                UsageSetup(health, showRestrictedHelp, onOpenUsageAccess, onOpenOverlay, onBattery, onOpenAppInfo, onRestart, onOpenAccessibility)
+                UsageSetup(health, showRestrictedHelp, onOpenUsageAccess, onOpenOverlay, onBattery, onOpenAppInfo, onRestart, onOpenAccessibility, onAllowNotifications)
             } else {
                 AccessibilitySetup(health, showRestrictedHelp, onOpenAccessibility, onOpenAppInfo)
             }
@@ -138,6 +139,7 @@ private fun UsageSetup(
     onOpenAppInfo: () -> Unit,
     onRestart: () -> Unit,
     onOpenAccessibility: () -> Unit,
+    onAllowNotifications: () -> Unit,
 ) {
     SectionCard(title = "Set it up") {
         StatusLine("Usage access", health.usageAccess, "Allowed", "Not allowed")
@@ -158,6 +160,13 @@ private fun UsageSetup(
             PromiseRow(Icons.Outlined.Info, "If a switch is greyed out, tap it once first. Then open App info, tap ⋮, choose \"Allow restricted settings\", and try again.")
             OutlinedButton(onClick = onOpenAppInfo, modifier = Modifier.fillMaxWidth()) { Text("Open App info") }
         }
+        StatusLine("Notifications", health.notificationsAllowed, "Allowed", "Off")
+        Text(
+            "Shows that app blocking is on, and tells you if your phone ever holds back the block screen.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (!health.notificationsAllowed) OutlinedButton(onClick = onAllowNotifications, modifier = Modifier.fillMaxWidth()) { Text("Allow notifications") }
         StatusLine("Battery", health.batteryUnrestricted, "Unrestricted", "Optional")
         Text(
             "Optional. Stops Android from pausing app blocking to save battery. Checking costs very little, and only while your screen is on.",
@@ -173,6 +182,7 @@ private fun UsageSetup(
             else "Android stopped it or hasn't started it yet. Your websites and services are still blocked.",
         ) {
             Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Start it again") }
+            PromiseRow(Icons.Outlined.BatteryChargingFull, "On Samsung phones, also add FocusGuard under Settings → Battery → Background usage limits → Never sleeping apps.")
             if (!health.batteryUnrestricted) PromiseRow(Icons.Outlined.BatteryChargingFull, "Letting FocusGuard run in the background keeps this from happening.")
         }
     }

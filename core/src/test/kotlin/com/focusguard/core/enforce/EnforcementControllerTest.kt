@@ -69,6 +69,30 @@ class EnforcementControllerTest {
         assertEquals(at(9), host.scheduled)
     }
 
+    @Test fun aBlockedAppStillInFrontIsBlockedAgainWithoutCountingTwice() {
+        controller.onWindowStateChanged("com.instagram.android", "com.instagram.Main")
+        assertEquals(listOf("com.instagram.android"), host.blocks)
+        assertNull(controller.foreground)
+        host.time += 2_000
+        controller.onStillInFront("com.instagram.android")
+        assertEquals(listOf("com.instagram.android", "com.instagram.android"), host.blocks, "a swallowed block screen is shown again")
+        assertEquals(listOf("com.instagram.android"), host.counted, "the retry isn't a second block")
+        controller.onStillInFront("com.launcher")
+        controller.onStillInFront("com.focusguard.app")
+        controller.onStillInFront("com.keyboard")
+        controller.onStillInFront("com.game")
+        assertEquals(2, host.blocks.size, "home, FocusGuard, transient and allowed apps are left alone")
+        controller.onScreenOff()
+        controller.onStillInFront("com.instagram.android")
+        assertEquals(2, host.blocks.size, "nothing is re-checked with the screen off")
+    }
+
+    @Test fun anAllowedAppInFrontIsNotReCheckedOverTheTracker() {
+        controller.onWindowStateChanged("com.game", "com.game.Main")
+        controller.onStillInFront("com.instagram.android")
+        assertTrue(host.blocks.isEmpty(), "only runs when nothing is known to be in front")
+    }
+
     @Test fun blockedAppIsSentToTheBlockScreenOnce() {
         controller.onWindowStateChanged("com.instagram.android", "com.instagram.mainactivity.MainActivity")
         assertEquals(listOf("com.instagram.android"), host.blocks)

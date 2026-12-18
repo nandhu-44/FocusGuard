@@ -112,7 +112,7 @@ class VpnController(
             customDns = c.customDns.servers.size,
             captive = captive,
             encryptedDns = c.customDns.encrypted,
-            encryptedDnsFailing = c.customDns.encrypted && dotFailing,
+            encryptedDnsFailing = c.customDns.encrypted && dotFailing && !captive,
         )
     }
 

@@ -42,6 +42,7 @@ import com.focusguard.app.ui.theme.FocusGuardTheme
 import com.focusguard.app.ui.theme.SystemBarsEffect
 import com.focusguard.app.ui.theme.isDarkTheme
 import com.focusguard.app.vpn.VpnConsent
+import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.model.FocusPrefs
 
 class MainActivity : ComponentActivity() {
@@ -56,6 +57,10 @@ class MainActivity : ComponentActivity() {
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         askForVpnConsent()
+    }
+
+    private val watchNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        viewModel.refresh()
     }
 
     private val focusNotificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -129,7 +134,11 @@ class MainActivity : ComponentActivity() {
             onDismissDnsNotice = viewModel::dismissDnsNotice,
             onEnableDeviceAdmin = ::enableDeviceAdmin,
             onDisableDeviceAdmin = ::disableDeviceAdmin,
-            onSetAppBlocking = viewModel::setAppBlocking,
+            onSetAppBlocking = { engine ->
+                viewModel.setAppBlocking(engine)
+                if (engine == AppBlocking.USAGE_ACCESS) allowNotifications()
+            },
+            onAllowNotifications = ::allowNotifications,
             onOpenUsageAccess = { Health.openUsageAccess(this) },
             onOpenOverlaySettings = { Health.openOverlaySettings(this) },
             onRequestBatteryUnrestricted = { Health.requestBatteryUnrestricted(this) },
@@ -235,6 +244,13 @@ class MainActivity : ComponentActivity() {
     private fun launchApp(pkg: String) {
         val launch = graph.installedApps.launchIntent(pkg) ?: return
         attempt { startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    private fun allowNotifications() {
+        if (Health.notificationsAllowed(this)) return
+        val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) attempt { watchNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) } else Health.openNotificationSettings(this)
     }
 
     override fun onResume() {

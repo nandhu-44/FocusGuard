@@ -27,7 +27,9 @@ Pass: every payment app works with FocusGuard installed and blocking.
 3. Restart the phone and do not open FocusGuard. Open the blocked app. It is still blocked.
 4. In Settings, Apps, FocusGuard, revoke Display over other apps. Open the blocked app. An "(app) is blocked" notification appears instead, and Settings, App blocker says the block screen was held back.
 5. Revoke Usage access. Today and Settings, App blocker show that app blocking is off, and the Health card offers to fix it.
-6. Battery: leave the phone idle overnight with the screen off. Next morning, check Settings, Battery, FocusGuard is near zero. The "App blocking is on" notification is silent and minimised.
+6. Lock the phone, wait a minute, then unlock with your fingerprint or face. Open the blocked app. It is blocked again. Repeat with a swipe unlock, if your phone allows one.
+7. Open the blocked app, then press Home on the block screen and open the app again from Recents. It is blocked every time, not just the first.
+8. Battery: leave the phone idle overnight with the screen off. Next morning, check Settings, Battery, FocusGuard is near zero. The "App blocking is on" notification is silent and minimised.
 
 ## 3. Switching engines
 

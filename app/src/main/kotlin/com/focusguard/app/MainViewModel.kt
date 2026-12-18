@@ -68,10 +68,21 @@ class MainViewModel(private val graph: AppGraph) : ViewModel() {
         policy.blockedNow(graph.now(), usage?.day(graph.ledger.currentDay())).count { graph.installedApps.isInstalled(it) }
     }.flowOn(Dispatchers.IO)
 
-    private val watch = combine(AppWatchService.running, BlockAcks.heldBack, graph.watchController.startRefused) { watching, held, refused -> Triple(watching, held, refused) }
+    private data class Watch(val running: Boolean, val polling: Boolean, val heldBack: Boolean, val refused: Boolean)
+
+    private val watch = combine(AppWatchService.running, AppWatchService.polling, BlockAcks.heldBack, graph.watchController.startRefused) { running, polling, held, refused ->
+        Watch(running, polling, held, refused)
+    }
 
     private val liveHealth = combine(health, BlockerService.running, NotificationHider.listening, watch) { h, running, listening, w ->
-        h.copy(serviceRunning = running, notificationListening = listening, watcherRunning = w.first, blockHeldBack = w.second, watcherRefused = w.third)
+        h.copy(
+            serviceRunning = running,
+            notificationListening = listening,
+            watcherRunning = w.running,
+            watcherPolling = w.polling,
+            blockHeldBack = w.heldBack,
+            watcherRefused = w.refused,
+        )
     }
 
     private val web = combine(graph.vpnController.status, graph.vpnController.recentLookups) { status, recent -> Web(status, recent) }

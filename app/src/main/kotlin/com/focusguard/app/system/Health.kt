@@ -36,6 +36,8 @@ data class HealthState(
     val watcherRunning: Boolean = false,
     val blockHeldBack: Boolean = false,
     val watcherRefused: Boolean = false,
+    val watcherPolling: Boolean = false,
+    val notificationsAllowed: Boolean = true,
     val batteryUnrestricted: Boolean = false,
 ) {
     val usageEngine: Boolean get() = engine == AppBlocking.USAGE_ACCESS
@@ -78,7 +80,16 @@ object Health {
         watcherRunning = AppWatchService.running.value,
         blockHeldBack = BlockAcks.heldBack.value,
         batteryUnrestricted = batteryUnrestricted(context),
+        watcherPolling = AppWatchService.polling.value,
+        notificationsAllowed = notificationsAllowed(context),
     )
+
+    fun notificationsAllowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    fun openNotificationSettings(context: Context) {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        if (!launch(context, intent)) openAppInfo(context)
+    }
 
     @Suppress("DEPRECATION")
     fun usageAccess(context: Context): Boolean {

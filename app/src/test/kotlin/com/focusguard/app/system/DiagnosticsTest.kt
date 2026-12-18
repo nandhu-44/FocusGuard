@@ -1,5 +1,6 @@
 package com.focusguard.app.system
 
+import com.focusguard.core.model.AppBlocking
 import com.focusguard.core.model.CustomDns
 import com.focusguard.app.ui.AppUiState
 import com.focusguard.app.vpn.WebState
@@ -40,7 +41,7 @@ class DiagnosticsTest {
         ),
         alwaysAllowed = setOf("com.bank.app"),
         hideNotifications = true,
-        customDns = CustomDns(listOf("10.0.0.53", "10.0.0.54")),
+        customDns = CustomDns(listOf("10.0.0.53", "10.0.0.54"), dotHost = "secret-dot.example"),
         dynamicColor = true,
     )
     private val runtime = RuntimeState(
@@ -67,6 +68,7 @@ class DiagnosticsTest {
             "Notification hiding: on · access yes",
             "private DNS set",
             "custom DNS on (2)",
+            "encrypted yes",
             "Lists: 2 (1 on, 1 paused) · with sites 2 · scheduled 1 · limited 0",
             "Never-blocked apps: 1",
             "Locks: 1 running · 1 protected · 0 open-ended · guardian yes",
@@ -82,6 +84,16 @@ class DiagnosticsTest {
             "U0VDUkVUWFla", "RECOVERYHASHVALUE", "RECOVERYSALTVALUE", "PINHASHVALUE", "PINSALTVALUE",
             "Night sites", "Paused list", "com.private.app", "secret-site.example", "instagram", "com.bank.app",
             "Private Label", "APP_INFO", "com.vault.app", "Vault Label", "looked-up.example", "dns.private.example",
+            "secret-dot.example", "10.0.0.53", "10.0.0.54",
         ).forEach { assertTrue(it !in report, "\"$it\" leaked into\n$report") }
+    }
+
+    @Test fun theUsageEngineLineTellsAStoppedWatcherFromAPausedOne() {
+        val usage = state.copy(
+            config = config.copy(appBlocking = AppBlocking.USAGE_ACCESS),
+            health = HealthState(engine = AppBlocking.USAGE_ACCESS, usageAccess = true, overlayAllowed = true, watcherRunning = true, watcherPolling = false, notificationsAllowed = false),
+        )
+        val text = Diagnostics.report(usage, "1.0.0", "Samsung Galaxy M53", "16 (API 36)")
+        listOf("running yes", "polling no", "notifications allowed no", "held back no").forEach { assertTrue(it in text, "missing \"$it\" in\n$text") }
     }
 }

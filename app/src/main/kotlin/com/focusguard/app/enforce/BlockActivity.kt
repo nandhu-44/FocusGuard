@@ -3,6 +3,7 @@ package com.focusguard.app.enforce
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.PowerManager
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -81,6 +82,12 @@ class BlockActivity : ComponentActivity() {
         setIntent(intent)
         read(intent)
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) BlockAcks.ack(intent.getLongExtra(EXTRA_TOKEN, 0L))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val awake = getSystemService(PowerManager::class.java)?.isInteractive != false
+        if (!isChangingConfigurations && awake) finish()
     }
 
     override fun onResume() {
